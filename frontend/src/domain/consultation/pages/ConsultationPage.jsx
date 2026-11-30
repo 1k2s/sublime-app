@@ -7,6 +7,7 @@ import { ROLES } from "@/domain/auth/roles";
 import { useTechniques } from "@/domain/pricing/api/usePricing";
 import { useProviders } from "@/domain/provider/api/useProviders";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import { formatDate } from "@/shared/utils/date";
 import {
@@ -74,6 +75,18 @@ export function ConsultationPage() {
     setLastLaunched(null);
     draft.reset();
   }
+
+  useTourActions("consultations", {
+    captureState: () => ({ providerId, lastLaunched, draft: draft.capture() }),
+    restoreState: (saved) => {
+      setProviderId(saved.providerId);
+      setLastLaunched(saved.lastLaunched);
+      draft.restore(saved.draft);
+    },
+    preparations: {
+      cleanBar: ({ providerId: chosenProviderId = "" }) => handleProviderChange(chosenProviderId),
+    },
+  });
 
   // Lançado: o aviso de sucesso (o Enter fecha) e, ao fechar, a barra limpa com o foco no Paciente
   // (depois do aviso: senão ele devolveria o foco ao botão Lançar)

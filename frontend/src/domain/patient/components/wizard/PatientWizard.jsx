@@ -11,6 +11,7 @@ import { useProviders } from "@/domain/provider/api/useProviders";
 import { Card } from "@/shared/components/Card";
 import { Stepper } from "@/shared/components/Stepper";
 import { applyApiFieldErrors } from "@/shared/http/apiFieldErrors";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { formatDate } from "@/shared/utils/date";
 import { maskCep, maskCpf, maskPhone } from "@/shared/utils/masks";
 import styles from "@/domain/patient/components/wizard/PatientWizard.module.css";
@@ -32,6 +33,23 @@ function normalizeApiFieldName(apiField) {
   return apiField;
 }
 
+function toFormValues(patient) {
+  return {
+    name: patient?.name ?? "",
+    cpf: patient?.cpf ? maskCpf(patient.cpf) : "",
+    birthDate: patient?.birthDate ? formatDate(patient.birthDate) : "",
+    phone: patient?.phone ? maskPhone(patient.phone) : "",
+    email: patient?.email ?? "",
+    referringProviderId: patient?.referringProviderId ? String(patient.referringProviderId) : "",
+    cep: patient?.address?.cep ? maskCep(patient.address.cep) : "",
+    street: patient?.address?.street ?? "",
+    numberHouse: patient?.address?.numberHouse ?? "",
+    complement: patient?.address?.complement ?? "",
+    city: patient?.address?.city ?? "",
+    addressRequired: Boolean(patient?.address),
+  };
+}
+
 export function PatientWizard({
   initialData = null,
   isSubmitting = false,
@@ -41,7 +59,6 @@ export function PatientWizard({
   const [currentStep, setCurrentStep] = useState(1);
   const isEditing = Boolean(initialData?.id);
   const active = isEditing ? Boolean(initialData.active) : true;
-  const hasExistingAddress = Boolean(initialData?.address);
 
   const { data: allProviders = [] } = useProviders();
 
@@ -57,26 +74,13 @@ export function PatientWizard({
     setValue,
     setError,
     trigger,
+    getValues,
+    reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(fullPatientSchema),
     mode: "onBlur",
-    defaultValues: {
-      name: initialData?.name ?? "",
-      cpf: initialData?.cpf ? maskCpf(initialData.cpf) : "",
-      birthDate: initialData?.birthDate ? formatDate(initialData.birthDate) : "",
-      phone: initialData?.phone ? maskPhone(initialData.phone) : "",
-      email: initialData?.email ?? "",
-      referringProviderId: initialData?.referringProviderId
-        ? String(initialData.referringProviderId)
-        : "",
-      cep: initialData?.address?.cep ? maskCep(initialData.address.cep) : "",
-      street: initialData?.address?.street ?? "",
-      numberHouse: initialData?.address?.numberHouse ?? "",
-      complement: initialData?.address?.complement ?? "",
-      city: initialData?.address?.city ?? "",
-      addressRequired: hasExistingAddress,
-    },
+    defaultValues: toFormValues(initialData),
   });
 
   const formValues = useWatch({ control });
@@ -121,6 +125,19 @@ export function PatientWizard({
     }
   }
 
+  function showForm({ values, step }) {
+    reset(values);
+    setCurrentStep(step);
+  }
+
+  useTourActions("patients.form", {
+    captureState: () => ({ values: getValues(), step: currentStep }),
+    restoreState: showForm,
+    preparations: {
+      fillForm: ({ values, step }) => showForm({ values: { ...toFormValues(null), ...values }, step }),
+    },
+  });
+
   const handleSave = handleSubmit((values) => {
     const payload = toPatientPayload(values);
     onSubmit?.(payload, { applyApiErrors });
@@ -131,7 +148,7 @@ export function PatientWizard({
       <Stepper steps={STEPS} currentStep={currentStep} className={styles.stepperSpacing} />
 
       <div className={styles.twoColumnGrid}>
-        <Card className={styles.mainFormCard}>
+        <Card className={styles.mainFormCard} data-tour="patient-form">
           {currentStep === 1 && (
             <PersonalDataStep
               register={register}
