@@ -158,14 +158,14 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
      KVM 1 (1 vCPU, 4 GB): o Caddy com o front, o backend e o MySQL em containers, e as imagens
      no registro do GitHub (GHCR), publicadas à mão por enquanto
      ([ADR 0053](adr/0053-homologacao-com-caddy-e-imagens-no-ghcr.md); como subir e atualizar:
-     "Homologação (VPS)" no [`development.md`](development.md)). O banco está vazio, só com o
-     catálogo da V4.
+     "Homologação (VPS)" no [`development.md`](development.md)).
    - **A massa de teste** (2026-12-01): o `scripts/homologacao/seed-financeiro.mjs` cria pela API 2
      prestadoras e 20 pacientes, cada um num caso do Financeiro, para o teste pela tela (item 1.1;
      o roteiro em [`testes/financeiro.md`](testes/financeiro.md)). Só roda no `localhost` e na
      homologação, nunca na produção, e sem nenhum segredo no repositório (o login do admin pelas
-     variáveis da sessão, a senha das prestadoras sorteada). **Falta rodar na homologação.**
-   - **Falta, o CI/CD:** a cada PR, os testes, o build, o lint e o `check-docs` (item 3); a cada
+     variáveis da sessão, a senha das prestadoras sorteada). **Rodada na homologação** em
+     2026-12-01, com o ajuste da data de lançamento (128 atendimentos em 73 dias).
+   - **Falta, o CI/CD** (adiado em 2026-12-01; até lá, a homologação é atualizada à mão): a cada PR, os testes, o build, o lint e o `check-docs` (item 3); a cada
      merge na `dev`, o GitHub Actions monta as imagens, publica no GHCR e manda a VPS atualizar
      (`docker compose pull` e `up -d`, pelo SSH, com uma chave só dele). O build e os testes
      rodam no GitHub, não na VPS;
@@ -230,6 +230,12 @@ Frontend: ver a seção [Frontend](#frontend).
     pagamento ganha `source` e `externalId`. Com ele entra o boleto. Não antecipar: a `Charge` só
     faz sentido com o gateway;
   - **juros e multa por atraso**, **recibo e nota**.
+- **O registro das requisições nos ambientes no ar** (notado na homologação, 2026-12-01): hoje
+  nem o Caddy nem o backend registram as requisições (o backend loga a subida e os erros; o SQL
+  de cada consulta está desligado). A instrução `log` no `frontend/Caddyfile` grava uma linha por
+  requisição (o endereço, o status e o tempo), o que ajuda a investigar um erro na homologação.
+  Exige gerar e publicar a imagem `web` de novo; definir antes onde o log fica e por quanto tempo
+  (para não encher o disco da VPS).
 
 ## Não modelado ainda
 
@@ -392,6 +398,12 @@ Checklist da Fase 1 no front (herdado do guia original):
 
 ### Melhorias (sem prioridade)
 
+- **O saldo e o atraso lado a lado na lista do Financeiro** (notado no teste pela tela,
+  2026-11-27). Na linha de um paciente, o saldo (pelo consumo: −R$ 201,00) e o atraso (pelas
+  parcelas: "R$ 368,00 em atraso") medem coisas diferentes e estão certos, mas confundem quem não
+  conhece a regra: o atraso pode ser maior que a dívida (pagando a parcela, o paciente fica com
+  crédito). Explicar as duas medidas na tela, com um rótulo ou uma dica; com as prévias antes do
+  código, junto dos outros achados do teste do Financeiro.
 - **Outros gráficos no dashboard, se a clínica pedir depois de usar a tela** (2026-11-26): o
   rendimento por dia (barras), os atendimentos por status (as faltas separadas das desmarcações
   fora do prazo) e por técnica (o `techniqueId` existe para esse tipo de relatório). Cada um
