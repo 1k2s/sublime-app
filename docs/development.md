@@ -407,6 +407,30 @@ novas rodam sozinhas quando o backend sobe ([ADR 0052](adr/0052-versao-estavel-d
 padrão é criado **só na primeira subida** do banco: gerar o `.env` de novo não muda a senha do
 admin que já existe (troque pela tela de Configurações).
 
+**A preparação da VPS** (uma vez, ao criar o servidor; a produção repete os mesmos passos). Na
+Hostinger: Ubuntu LTS, a sua chave SSH pública e o "Docker Manager" marcado (instala o Docker e o
+Compose). Depois, conectado como `root`, nesta ordem (a ordem evita ficar trancado para fora):
+1. **Atualizar:** `apt update && apt upgrade -y`.
+2. **Swap de 2 GB** (a memória de reserva no disco: num pico, o servidor fica um pouco mais lento,
+   em vez de o Linux matar o MySQL ou o backend por falta de memória):
+   ```
+   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+   echo '/swapfile none swap sw 0 0' >> /etc/fstab
+   ```
+3. **O usuário `deploy`**, com a mesma chave do `root`:
+   `adduser deploy`, `usermod -aG sudo,docker deploy` e
+   `rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy`. **Teste a entrada**
+   (`ssh deploy@IP_DA_VPS`, noutra janela) antes de seguir.
+4. **O firewall**, já como `deploy`: `sudo ufw allow OpenSSH`, `sudo ufw allow 80/tcp`,
+   `sudo ufw allow 443/tcp` e `sudo ufw enable`.
+5. **O SSH só por chave e sem o `root`:** um arquivo
+   `/etc/ssh/sshd_config.d/00-hardening.conf` com `PermitRootLogin no`,
+   `PasswordAuthentication no` e `KbdInteractiveAuthentication no`. O nome começa com `00-` porque
+   o SSH lê essa pasta em ordem alfabética e **a primeira regra encontrada vale**: o
+   `50-cloud-init.conf` da imagem de nuvem liga a senha. Confira antes de reiniciar
+   (`sudo sshd -t && sudo systemctl restart ssh`) e teste noutra janela: o `deploy` entra, o
+   `root` é recusado.
+
 **O acesso à VPS:**
 - Pelo SSH, só com chave (a senha está desligada) e com o usuário `deploy` (grupos `sudo` e
   `docker`); o `root` não entra pelo SSH. **Uma chave por pessoa:** a pública vai numa linha do
