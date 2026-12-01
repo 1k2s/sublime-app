@@ -12,7 +12,8 @@ time: toda mudança atualiza os documentos no mesmo PR.
 | [`roadmap.md`](roadmap.md) | estado atual, próximos passos, pendências técnicas, melhorias futuras e o que ainda não foi modelado; seção "Frontend" com o mesmo para o front | no início de uma tarefa nova, para saber onde o projeto está |
 | [`specs/`](specs/README.md) | feature em andamento: regras decididas e ainda não implementadas, desenho e tarefas; some quando a feature termina | antes de trabalhar na feature |
 | [`adr/`](adr/README.md) | decisões: contexto, alternativas descartadas e consequências | antes de propor mudar uma decisão já tomada |
-| [`development.md`](development.md) | stack, como rodar, variáveis de ambiente, banco e migrations, dados de teste e catálogo da clínica, problemas conhecidos do ambiente | ao rodar, configurar ou cadastrar dados |
+| [`development.md`](development.md) | stack, como rodar, variáveis de ambiente, banco e migrations, dados de teste e catálogo da clínica, a homologação (VPS), problemas conhecidos do ambiente | ao rodar, configurar ou cadastrar dados |
+| [`testes/`](testes/financeiro.md) | roteiros de teste manual pela tela, com a massa de teste de cada um (hoje, o do Financeiro e do Dashboard) | ao testar pela tela, na homologação ou no local |
 
 ## Onde registrar cada coisa
 

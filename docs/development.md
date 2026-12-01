@@ -415,6 +415,10 @@ admin que já existe (troque pela tela de Configurações).
 - Firewall (`ufw`): só as portas 22, 80 e 443.
 - Emergência (a chave perdida): o terminal web da Hostinger, com a senha do `root`.
 
+**A massa de teste** (o Financeiro e o Dashboard): o `scripts/homologacao/seed-financeiro.mjs`,
+rodado do seu PC contra a homologação (ou o `localhost`), num banco vazio. Como rodar, o ajuste da
+data de lançamento e o roteiro do teste: [`testes/financeiro.md`](testes/financeiro.md).
+
 **Regras:**
 - **Só o `web` publica portas.** O Docker abre as portas publicadas por fora do `ufw`: um
   `ports` no `mysql` ou no `backend` os deixaria abertos para a internet.

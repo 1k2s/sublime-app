@@ -93,24 +93,11 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
    na ordem de dependência (as telas de Usuários, Prestadores, Contratos, Lançamento, Dashboard e
    Financeiro já estão prontas; o Lançamento em 2026-11-13, com o retroativo por liberação do
    admin; o aditivo do contrato e o Dashboard em 2026-11-26; o Financeiro em 2026-11-27):
-   1. **Teste do Financeiro pela tela** (com os outros devs; o backend já foi testado pela API).
-      O roteiro: o menu "Financeiro" só para o `ADMIN`; a lista (as colunas, os filtros com a
-      contagem, a ordem: atrasados, devendo e os outros por nome; o clique na linha abre a conta
-      e a marca); a conta (o Resumo com as 4 células, o saldo vermelho ou azul no mesmo tamanho,
-      a linha das parcelas, as barras de uso com a extensão laranja do além do contratado; as
-      Parcelas, uma tabela por versão rolando com o cabeçalho parado; as Sessões, com as
-      etiquetas da numeração; os Pagamentos, com o "Inativar" confirmado e o inativado apagado);
-      o registrar pagamento (as sugestões só as que valem, o "parcelado em" só no crédito, a taxa
-      e a previsão pela prévia, o aviso quando o valor passa do maior em aberto); Contratos (o 1º
-      vencimento no cadastro com as datas no rodapé; no aditivo, o sugerido, o já pago e as novas
-      parcelas; no detalhe, o cronograma e o "Ver conta"); o saldo de aulas do Grupo no aditivo, e
-      a tela de Lançamento sem o aviso de saldo no Grupo. **O encerramento e o crédito:** os
-      filtros de status de Contratos (Vigentes, Vencidos, Encerrados, Cancelados) e o "Cancelar
-      contrato" com a confirmação; a caixa do crédito no cadastro (desmarcada, o valor parcelado
-      menos o crédito); no Financeiro, a parcela "Não cobrada" de um contrato terminado, os
-      encerrados recolhidos (a seção no Resumo e a pílula nas Parcelas e Sessões) e o "Crédito
-      aplicado" nos Pagamentos. A massa (contratos com aditivo, Grupo, sessões além do contratado,
-      beneficiário, contrato terminado com crédito) é criada antes, pela API.
+   1. **Teste do Financeiro pela tela** (com os outros devs, na homologação; o backend já foi
+      testado pela API). O roteiro, com a massa de teste e os valores esperados, está em
+      [`testes/financeiro.md`](testes/financeiro.md): a lista e a conta do Financeiro, o registrar
+      e o inativar pagamento, o crédito e os status do contrato, Contratos, Lançamento e o
+      Dashboard.
    2. **Cadastro do catálogo** (spec em [`specs/cadastro-do-catalogo.md`](specs/cadastro-do-catalogo.md),
       2026-11-24): renomear técnica, grupo e plano; inativar e reativar grupo e plano; telas de
       cadastro; as técnicas de cada grupo na tabela de Preços. Hoje a clínica só mexe em preço
@@ -173,10 +160,11 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
      ([ADR 0053](adr/0053-homologacao-com-caddy-e-imagens-no-ghcr.md); como subir e atualizar:
      "Homologação (VPS)" no [`development.md`](development.md)). O banco está vazio, só com o
      catálogo da V4.
-   - **Falta, a massa de teste:** os pacientes e os casos do Financeiro na homologação, para o
-     teste pela tela (item 1.1). Proposta: o script da massa em `scripts/` e o roteiro em `docs/`,
-     rodando só na homologação, nunca na produção; o `launched_at` dos atendimentos ajustado no
-     banco (a API grava a hora do lançamento), para o Dashboard ter períodos diferentes.
+   - **A massa de teste** (2026-12-01): o `scripts/homologacao/seed-financeiro.mjs` cria pela API 2
+     prestadoras e 20 pacientes, cada um num caso do Financeiro, para o teste pela tela (item 1.1;
+     o roteiro em [`testes/financeiro.md`](testes/financeiro.md)). Só roda no `localhost` e na
+     homologação, nunca na produção, e sem nenhum segredo no repositório (o login do admin pelas
+     variáveis da sessão, a senha das prestadoras sorteada). **Falta rodar na homologação.**
    - **Falta, o CI/CD:** a cada PR, os testes, o build, o lint e o `check-docs` (item 3); a cada
      merge na `dev`, o GitHub Actions monta as imagens, publica no GHCR e manda a VPS atualizar
      (`docker compose pull` e `up -d`, pelo SSH, com uma chave só dele). O build e os testes
