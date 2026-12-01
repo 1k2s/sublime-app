@@ -157,10 +157,11 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
   meio digitado no Financeiro se perde; depois de devolvida, a revisão do aditivo mostra o erro da API só
   na mensagem, sem marcar o campo; os atendimentos de exemplo não batem um a um com as sessões usadas
   nos contratos.
-- *Em aberto, do app:* no contrato, a duração escolhida antes da frequência manda a prévia com a
-  frequência vazia, e a API responde 400 até a frequência ser escolhida (o rodapé pisca "Não calculado").
-- *Em aberto, do app:* o nome do titular e o do beneficiário ficam cortados na primeira letra quando os dois
-  estão escolhidos.
+- **Corrigido no app** (2026-12-01): no contrato, a duração escolhida antes da frequência mandava a prévia
+  com a frequência vazia, e a API respondia 400. O item agora só entra na prévia completo.
+- **Corrigido no app** (2026-12-01): com o titular e o beneficiário escolhidos, os nomes ficavam cortados na
+  primeira letra. O `PatientPicker` mostra o nome e, embaixo, o CPF, com um X no lugar do "Remover" (prévia A
+  de três).
 
 ## 9. Documentação ao concluir
 
