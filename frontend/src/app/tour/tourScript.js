@@ -4,7 +4,16 @@
 // (tourActions). Nenhuma ação clica num botão que grava: o passo para antes dele.
 // Os alvos usam o que a tela já tem (id do campo, papel acessível) e, sem isso, um data-tour; nunca
 // classes de estilo.
+import { addDays } from "date-fns";
 import { ROLES } from "@/domain/auth/roles";
+import { toDateInputValue } from "@/shared/utils/date";
+import {
+  TOUR_AMENDED_CONTRACT,
+  TOUR_CONTRACT_BENEFICIARY,
+  TOUR_CONTRACT_HOLDER,
+  TOUR_HISTORY_CONTRACT,
+  TOUR_PROVIDER,
+} from "./tourData";
 
 const ADMIN = ROLES.ADMIN.value;
 
@@ -29,6 +38,51 @@ const PAYOUT_SERIES = 1;
 const LAUNCH_BAR = 'main section[aria-label="Novo lançamento"]';
 const LAUNCH_OPTION = `${LAUNCH_BAR} [role="option"]`;
 const TODAY = 'main section[aria-label="Lançamentos de hoje"]';
+
+const CONTRACT_NEW = '[data-tour="contract-new"]';
+const CONTRACT_MODAL = `${MODAL}[aria-label="Novo contrato"]`;
+const AMENDMENT_MODAL = `${MODAL}[aria-label^="Aditivo"]`;
+const REVIEW_MODAL = `${MODAL}[aria-label^="Revisar aditivo"]`;
+const CONTRACT_OPTION = `${CONTRACT_MODAL} [role="option"]`;
+const VERSIONS = `${MODAL} ol[aria-label="Versões do contrato"]`;
+const CONTRACT_RESULT = '[data-tour="contract-result"]';
+// O resultado em dia: a prévia não está recalculando
+const CONTRACT_RESULT_READY = `${CONTRACT_RESULT}[aria-busy="false"]`;
+
+// A seção do formulário que tem o campo
+function sectionOf(modal, field) {
+  return `${modal} section:has(${field})`;
+}
+
+function itemField(label, itemNumber) {
+  return `select[aria-label="${label} do item ${itemNumber}"]`;
+}
+
+// O que cada passo do contrato encontra já preenchido: o que os anteriores demonstraram
+const CONTRACT_PEOPLE = {
+  patient: pickPerson(TOUR_CONTRACT_HOLDER),
+  beneficiary: pickPerson(TOUR_CONTRACT_BENEFICIARY),
+};
+const CONTRACT_WITH_PLAN = { ...CONTRACT_PEOPLE, planName: "Evolução Familiar" };
+const CONTRACT_WITH_ITEMS = {
+  ...CONTRACT_WITH_PLAN,
+  items: [{ techniqueName: "RPG", durationMinutes: "60", frequency: "ONCE_A_WEEK" }],
+};
+const CONTRACT_START = toDateInputValue(new Date());
+const CONTRACT_FIRST_DUE = toDateInputValue(addDays(new Date(), 10));
+const CONTRACT_COMPLETE = {
+  ...CONTRACT_WITH_ITEMS,
+  startDate: CONTRACT_START,
+  paymentMethod: "PIX",
+  installments: "2",
+  firstDueDate: CONTRACT_FIRST_DUE,
+};
+const AMENDMENT_ITEM = { techniqueName: "Quiropraxia", durationMinutes: "30", frequency: "ONCE_A_WEEK" };
+const OPEN_AMENDMENT = ["cleanScreen", { name: "openAmendment", contractId: TOUR_AMENDED_CONTRACT.id }];
+
+function pickPerson({ id, name, cpf }) {
+  return { id, name, cpf };
+}
 
 const PATIENT_PERSONAL_DATA = {
   name: "Mariana Costa Lopes",
@@ -259,6 +313,233 @@ const patients = {
   ],
 };
 
+const contracts = {
+  id: "contracts",
+  title: "Contratos",
+  route: "/contracts",
+  roles: [ADMIN],
+  steps: [
+    {
+      id: "contracts.list",
+      target: TABLE,
+      title: "O que cada paciente contratou",
+      description: "Titular, plano, itens, vigência e valor de cada contrato, numa linha só.",
+      presenterNotes: ["Um contrato pode ter beneficiário", "A lista mostra sempre a versão atual"],
+      placement: "bottom",
+      prepare: "cleanScreen",
+    },
+    {
+      id: "contracts.status",
+      target: STATUS_PILLS,
+      title: "Vigente, vencido ou encerrado",
+      description: "O contrato que termina com saldo fica vencido; com tudo acertado, fica encerrado.",
+      presenterNotes: ["O status é calculado pelo backend, com o saldo da conta", "Um contrato cancelado não some"],
+      placement: "bottom",
+      prepare: "cleanScreen",
+      demo: [
+        { action: "clickText", target: STATUS_PILL, text: "Vencidos" },
+        { action: "wait", ms: 1200 },
+        { action: "clickText", target: STATUS_PILL, text: "Todos" },
+        { action: "wait", ms: 1200 },
+        { action: "clickText", target: STATUS_PILL, text: "Vigentes" },
+      ],
+    },
+    {
+      id: "contracts.details",
+      target: TABLE,
+      title: "O contrato por inteiro",
+      description: "A linha abre os itens, as sessões, o valor e o calendário das parcelas.",
+      presenterNotes: ["O preço fica travado: um reajuste não muda o contrato", "Daqui se chega à conta do paciente"],
+      placement: "right",
+      prepare: "cleanScreen",
+      demo: [
+        { action: "clickText", target: `${TABLE} tbody tr`, text: TOUR_HISTORY_CONTRACT.patientName },
+        { action: "highlight", target: MODAL, replace: true },
+      ],
+    },
+    {
+      id: "contracts.history",
+      target: MODAL,
+      title: "Cada mudança vira uma versão",
+      description: "O histórico guarda o contrato original e os aditivos, com o que mudou marcado.",
+      presenterNotes: ["O aditivo não altera o contrato: cria uma versão nova"],
+      placement: "left",
+      prepare: ["cleanScreen", { name: "openDetails", contractId: TOUR_HISTORY_CONTRACT.id }],
+      demo: [
+        { action: "clickText", target: `${MODAL} [role="tab"]`, text: "Histórico" },
+        { action: "waitForElement", target: VERSIONS },
+        { action: "wait", ms: 1400 },
+        { action: "clickText", target: `${VERSIONS} button`, text: "Original" },
+        { action: "wait", ms: 1200 },
+      ],
+    },
+    {
+      id: "contracts.new",
+      target: CONTRACT_NEW,
+      title: "Um contrato novo",
+      description: "O formulário segue a ordem da conversa com o paciente.",
+      presenterNotes: ["Paciente, plano, itens, vigência e pagamento"],
+      placement: "left",
+      prepare: "cleanScreen",
+      demo: [
+        { action: "click", target: CONTRACT_NEW },
+        { action: "highlight", target: CONTRACT_MODAL, replace: true },
+      ],
+    },
+    {
+      id: "contracts.people",
+      // Pelo rótulo: a busca sai da tela depois da escolha
+      target: sectionOf(CONTRACT_MODAL, 'label[for="contract-patient"]'),
+      title: "Titular e beneficiário",
+      description: "Quem responde pelo contrato e, se houver, quem mais usa as sessões.",
+      presenterNotes: ["A busca é por nome ou CPF", "O titular não aparece na busca do beneficiário"],
+      placement: "right",
+      prepare: ["openForm", { name: "fillForm" }],
+      demo: [
+        { action: "type", target: "#contract-patient", text: "eduardo" },
+        { action: "clickText", target: CONTRACT_OPTION, text: TOUR_CONTRACT_HOLDER.name },
+        { action: "type", target: "#contract-beneficiary", text: "fernanda" },
+        { action: "clickText", target: CONTRACT_OPTION, text: TOUR_CONTRACT_BENEFICIARY.name },
+      ],
+    },
+    {
+      id: "contracts.plan",
+      target: sectionOf(CONTRACT_MODAL, "#contract-plan"),
+      title: "O plano define o preço",
+      description: "Pacotes de sessões ou mensalidades, na versão individual ou familiar.",
+      presenterNotes: ["Trocar o plano mantém os itens e atualiza os valores"],
+      placement: "left",
+      prepare: ["openForm", { name: "fillForm", ...CONTRACT_PEOPLE }],
+      demo: [
+        { action: "clickText", target: `${CONTRACT_MODAL} [role="radio"]`, text: "Familiar" },
+        { action: "click", target: "#contract-plan" },
+        { action: "clickText", target: CONTRACT_OPTION, text: CONTRACT_WITH_PLAN.planName },
+      ],
+    },
+    {
+      id: "contracts.items",
+      target: sectionOf(CONTRACT_MODAL, itemField("Técnica", 1)),
+      title: "Os itens do contrato",
+      description: "A técnica, a duração e a frequência. O valor da sessão vem da tabela de preços.",
+      presenterNotes: ["Um item por grupo de preço", "O preço nunca é digitado"],
+      placement: "top",
+      prepare: ["openForm", { name: "fillForm", ...CONTRACT_WITH_PLAN }],
+      demo: [
+        { action: "select", target: itemField("Técnica", 1), text: "RPG" },
+        { action: "select", target: itemField("Duração", 1), value: "60" },
+        { action: "select", target: itemField("Frequência", 1), value: "ONCE_A_WEEK" },
+      ],
+    },
+    {
+      id: "contracts.term",
+      target: sectionOf(CONTRACT_MODAL, "#contract-start-date"),
+      title: "Vigência e pagamento",
+      description: "Informamos o início, a forma de pagamento, as parcelas e o primeiro vencimento.",
+      presenterNotes: ["O fim não é digitado: sai do plano e da frequência", "O máximo de parcelas são os meses do contrato"],
+      placement: "top",
+      prepare: ["openForm", { name: "fillForm", ...CONTRACT_WITH_ITEMS }],
+      demo: [
+        { action: "fillDate", target: "#contract-start-date", value: CONTRACT_START },
+        { action: "select", target: "#contract-payment", value: "PIX" },
+        { action: "select", target: "#contract-installments", value: "2" },
+        { action: "fillDate", target: "#contract-first-due-date", value: CONTRACT_FIRST_DUE },
+      ],
+    },
+    {
+      id: "contracts.result",
+      target: CONTRACT_RESULT,
+      title: "O resultado, sempre à vista",
+      description: "O fim, o valor total e as parcelas. Na apresentação, paramos antes de criar.",
+      presenterNotes: ["Os valores são calculados pelo backend, sem gravar", "Nada foi gravado: o tour para antes do botão"],
+      placement: "top",
+      prepare: ["openForm", { name: "fillForm", ...CONTRACT_COMPLETE }],
+      demo: [
+        { action: "waitForElement", target: CONTRACT_RESULT_READY },
+        { action: "move", target: `${CONTRACT_RESULT} button`, text: "Criar contrato" },
+      ],
+    },
+    {
+      id: "contracts.amendment",
+      target: MODAL,
+      title: "Mudar sem perder o combinado",
+      description: "Um contrato em andamento muda por aditivo, a partir do detalhe dele.",
+      presenterNotes: ["Titular, plano e início não mudam no aditivo"],
+      placement: "left",
+      prepare: ["cleanScreen", { name: "openDetails", contractId: TOUR_AMENDED_CONTRACT.id }],
+      demo: [
+        { action: "clickText", target: `${MODAL} button`, text: "Editar" },
+        { action: "highlight", target: AMENDMENT_MODAL, replace: true },
+      ],
+    },
+    {
+      id: "contracts.amendmentItem",
+      target: sectionOf(AMENDMENT_MODAL, itemField("Técnica", 1)),
+      title: "Incluir um item",
+      description: "O item novo entra com o preço de hoje; o que já estava contratado mantém o dele.",
+      presenterNotes: ["O saldo de sessões soma todas as versões", "O rodapé mostra o antes e o depois"],
+      placement: "top",
+      prepare: OPEN_AMENDMENT,
+      demo: [
+        { action: "clickText", target: `${AMENDMENT_MODAL} button`, text: "Adicionar item" },
+        { action: "select", target: itemField("Técnica", 2), text: AMENDMENT_ITEM.techniqueName },
+        { action: "select", target: itemField("Duração", 2), value: AMENDMENT_ITEM.durationMinutes },
+        { action: "select", target: itemField("Frequência", 2), value: AMENDMENT_ITEM.frequency },
+        { action: "waitForElement", target: CONTRACT_RESULT_READY },
+        { action: "highlight", target: CONTRACT_RESULT },
+      ],
+    },
+    {
+      id: "contracts.amendmentReview",
+      target: CONTRACT_RESULT,
+      title: "Revisar antes de confirmar",
+      description: "A revisão mostra só o que muda. Na apresentação, paramos antes de confirmar.",
+      presenterNotes: ["Nada foi gravado: o tour para antes do botão"],
+      placement: "top",
+      prepare: [...OPEN_AMENDMENT, { name: "fillForm", addedItems: [AMENDMENT_ITEM] }],
+      demo: [
+        { action: "waitForElement", target: CONTRACT_RESULT_READY },
+        { action: "clickText", target: `${CONTRACT_RESULT} button`, text: "Prosseguir" },
+        { action: "highlight", target: REVIEW_MODAL, replace: true },
+        { action: "move", target: `${REVIEW_MODAL} button`, text: "Confirmar aditivo" },
+      ],
+    },
+  ],
+};
+
+const billing = {
+  id: "billing",
+  title: "Financeiro",
+  route: "/billing",
+  roles: [ADMIN],
+  steps: [
+    {
+      id: "billing.list",
+      target: TABLE,
+      title: "Quem deve e quem pagou",
+      description: "Uma linha por paciente: o saldo, o próximo vencimento e a situação da conta.",
+      presenterNotes: ["Os atrasados vêm primeiro", "O saldo é o pago menos o devido"],
+      placement: "bottom",
+      prepare: "cleanScreen",
+    },
+    {
+      id: "billing.filters",
+      target: STATUS_PILLS,
+      title: "Direto ao que precisa de atenção",
+      description: "Os filtros separam os atrasados, os que devem e os que têm crédito.",
+      presenterNotes: ["Cada filtro mostra quantos pacientes tem"],
+      placement: "bottom",
+      prepare: "cleanScreen",
+      demo: [
+        { action: "clickText", target: STATUS_PILL, text: "Atrasados" },
+        { action: "wait", ms: 1200 },
+        { action: "clickText", target: STATUS_PILL, text: "Com crédito" },
+        { action: "wait", ms: 1200 },
+        { action: "clickText", target: STATUS_PILL, text: "Todos" },
+      ],
+    },
+  ],
+};
+
 const consultations = {
   id: "consultations",
   title: "Lançamentos",
@@ -306,7 +587,7 @@ const consultations = {
       description: "Um paciente recente já traz a técnica e a duração do último atendimento.",
       presenterNotes: ["A sugestão aparece em azul, e quem lança confirma"],
       placement: "bottom",
-      prepare: { name: "cleanBar", providerId: "1" },
+      prepare: { name: "cleanBar", providerId: String(TOUR_PROVIDER.id) },
       demo: [{ action: "click", target: `${LAUNCH_BAR} button[title^="Último"]` }],
     },
     {
@@ -316,9 +597,9 @@ const consultations = {
       description: "Os lançamentos de hoje, com o repasse de cada um. Um engano pode ser desfeito.",
       presenterNotes: ["Desfazer não apaga: o registro fica marcado", "No alto, o rendimento do dia"],
       placement: "top",
-      prepare: { name: "cleanBar", providerId: "1" },
+      prepare: { name: "cleanBar", providerId: String(TOUR_PROVIDER.id) },
     },
   ],
 };
 
-export const TOUR_SCRIPT = { chapters: [dashboard, patients, consultations] };
+export const TOUR_SCRIPT = { chapters: [dashboard, patients, contracts, billing, consultations] };

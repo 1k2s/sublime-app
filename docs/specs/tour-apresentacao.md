@@ -21,11 +21,14 @@ Iniciada em 2026-11-30.
 ## 1. Status
 
 - **Branch:** `feat/tour-apresentacao`, a partir da `dev`. PR para a `dev`, com merge commit.
-- **Implementado:** as etapas 1 e 2 (seção 6): o motor, os dados de exemplo e os capítulos Dashboard,
-  Pacientes e Lançamentos, com o Continuar entre eles. Conferidos por `npm run build`, `npm run lint` e
-  testes automatizados no Edge (1440 px), com o **backend real e o banco vazio**. O motor também foi
-  conferido em 1280 e 1920 px na etapa 1. **Não testados** pelo time.
-- **Falta:** as etapas 3 a 5.
+- **Implementado:** as etapas 1 e 2 (o motor, os dados de exemplo e os capítulos Dashboard, Pacientes e
+  Lançamentos, com o Continuar entre eles) e, da etapa 3, Contratos (13 passos) e Financeiro (a lista e
+  os filtros). Conferidos por `npm run build`, `npm run lint` e testes no Edge em 1280, 1440 e 1920 px,
+  com o **backend real e o banco vazio**: os 33 passos concluem e só saem leituras e prévias. A
+  devolução do estado e a recusa dos dados reais foram conferidas com um contrato simulado no navegador.
+  **Não testados** pelo time.
+- **Falta:** da etapa 3, Preços, Prestadores, Usuários e o início pela URL; as etapas 4 e 5. **Pausa para
+  o teste do time** em Contratos e Financeiro.
 
 ## 2. Objetivo e escopo
 
@@ -51,6 +54,17 @@ na primeira visita, ensaio automático, controle de velocidade.
   cache dessas listas é trocado. Custo aceito: os números do tour não são calculados pelo backend, e os
   exemplos precisam acompanhar a API. *Descartados:* o script de dados fictícios pela API (cria dados no
   banco) e usar só o que o banco tiver (telas vazias).
+- **Exemplos com os valores do backend onde dá** (2026-12-01): as técnicas e os preços vêm do catálogo,
+  procurados pelo nome, e os valores dos contratos, da prévia do cadastro (`POST /contracts/preview`). As
+  contas do Financeiro saem desses contratos, somadas no exemplo. Um contrato que saiu do catálogo some
+  da lista. Os ids começam em 9001, longe dos do banco.
+- **Leitura de pessoa sem exemplo é recusada** (2026-12-01): pacientes, contratos, contas, pagamentos,
+  atendimentos, prestadores e usuários não vão à API com o tour aberto, para os dados reais não
+  aparecerem. Ex: abrir uma conta no Financeiro mostra o erro de carregamento.
+- **O aditivo é demonstrado num contrato só,** recente e sem nada pago: a prévia do aditivo exige um
+  contrato do banco, e quem responde é a do cadastro, que não desconta o pago. Nos outros contratos, e na
+  prorrogação, o pedido é recusado com mensagem, para não mostrar um número errado. O máximo de parcelas
+  pode diferir do aditivo real.
 - **Motor próprio,** sem biblioteca de tour (react-joyride, driver.js, shepherd): nenhuma executa
   ações na tela.
 - **O registro das telas fica em `shared/tour/`**, e o motor e o roteiro em `app/tour/`: as pages
@@ -86,9 +100,12 @@ Não se aplica.
 | `app/tour/tourData.js` | os dados de exemplo e as rotas que eles respondem |
 | `app/tour/positionBox.js` | a posição da caixa (função pura) |
 | `app/tour/tourScript.js` | o roteiro, só dados |
-| `shared/http/apiClient.js` | `setRequestOverride`, que o motor usa para a trava e para os dados de exemplo |
+| `shared/http/apiClient.js` | `setRequestOverride`, que o motor usa para a trava e para os dados de exemplo (também assíncronos) |
 | `app/layout/AppLayout.jsx` | monta o `Tour` |
 | telas | o `useTourActions` na page e nos formulários longos |
+| `contract/pages/ContractPage.jsx` | o detalhe remonta a cada contrato (`key`): guardava a aba aberta |
+| `contract/components/ContractPlanPicker.jsx` | o modo Individual ou Familiar sai do plano escolhido, que o formulário pode trocar por fora |
+| `contract/hooks/useContractDraft.js`, `components/ContractResultBar.jsx` | `isUpdating` e `aria-busy`: o cursor espera a prévia |
 
 **Gráfico:** o `convertToPixel` do ECharts não funciona em pizza (sem sistema de
 coordenadas; conferido na 6.1). O ponto da fatia sai do layout da série 1 (a 0 é o trilho), por API
@@ -102,6 +119,9 @@ na carga do app, no `main.jsx`.
 - [x] Etapa 1: motor, trava de gravação e Pacientes.
 - [x] Etapa 2: os dados de exemplo, Dashboard com o gráfico e Lançamentos.
 - [ ] Etapa 3: as demais telas, o Continuar, o início pela URL e a restauração de estado.
+  - [x] Exemplos pelo catálogo e pela prévia; Contratos e Financeiro (2026-12-01).
+  - [ ] Teste do time em Contratos e Financeiro.
+  - [ ] Preços, Prestadores e Usuários; o início pela URL.
 - [ ] Etapa 4: controles (pausa, sumário, notas, barra de progresso, automático).
 - [ ] Etapa 5: ADR, documentação, lint, build e `check-docs`.
 
@@ -120,14 +140,27 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
 | 7 | Um alvo escondido (ex: a tabela, pelo DevTools) | aviso e "Pular"; o tour segue |
 | 8 | Sem internet, no passo do CEP | o endereço é digitado |
 | 9 | Movimento reduzido no sistema | sem animações; o tour conclui |
-| 10 | "Apresentar desde o início" e Continuar até Lançamentos | os 18 passos concluem, sem nenhuma gravação |
+| 10 | "Apresentar desde o início" e Continuar até Lançamentos | os 33 passos concluem, sem nenhuma gravação |
 | 11 | Fechar o tour no Dashboard com "Esta semana" e um prestador escolhidos antes | o filtro volta, com os dados de verdade |
 | 12 | F5 no meio de Lançamentos | o prestador lembrado é o de antes |
+| 13 | Contrato novo meio preenchido, com plano Familiar; Alt+P; Esc no meio | os campos e o plano voltam |
+| 14 | Aditivo com um item novo, e depois na revisão; Alt+P; Esc no meio | o formulário e a revisão voltam, do mesmo contrato |
+| 15 | No fim dos passos do contrato e do aditivo, clicar em "Criar contrato" e "Confirmar aditivo" | a trava recusa, e nada sai |
+| 16 | No Financeiro, abrir uma conta com o tour aberto | erro de carregamento, sem nenhuma requisição |
+| 17 | Conta aberta e busca no Financeiro; Alt+P; Esc | a conta, a URL e a busca voltam |
 
 ## 8. Pendências e pontos abertos
 
 - *Em aberto:* o botão flutuante aparece para todo `ADMIN`, em todos os ambientes, inclusive
   produção. Decidir se fica restrito à homologação (ex: variável do Vite).
+- **Limites aceitos** (2026-12-01): ao fechar, o detalhe do contrato volta na aba Contrato; um pagamento
+  meio digitado no Financeiro se perde; depois de devolvida, a revisão do aditivo mostra o erro da API só
+  na mensagem, sem marcar o campo; os atendimentos de exemplo não batem um a um com as sessões usadas
+  nos contratos.
+- *Em aberto, do app:* no contrato, a duração escolhida antes da frequência manda a prévia com a
+  frequência vazia, e a API responde 400 até a frequência ser escolhida (o rodapé pisca "Não calculado").
+- *Em aberto, do app:* o nome do titular e o do beneficiário ficam cortados na primeira letra quando os dois
+  estão escolhidos.
 
 ## 9. Documentação ao concluir
 

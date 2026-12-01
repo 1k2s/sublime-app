@@ -127,6 +127,8 @@ export function useContractDraft({ control, plans, techniques, pricingGroups, am
   const preview = {
     isEnabled: Boolean(amendedContract) || Boolean(values.planId && values.startDate),
     isLoading: previewQuery.isLoading,
+    // ainda muda: a prévia recalcula ou o preço de um item está chegando
+    isUpdating: previewQuery.isFetching || pricesQueries.some((query) => query.isLoading),
     isError: previewQuery.isError,
     error: previewQuery.error,
     data: previewQuery.data,

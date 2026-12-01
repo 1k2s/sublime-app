@@ -13,8 +13,8 @@ export function setUnauthorizedHandler(handler) {
 let requestOverride = null;
 
 // Registrado pelo tour de apresentação, que nunca grava e mostra dados de exemplo:
-// override({ method, url, params }) devolve { refusal } (a mensagem da recusa), { data } (a resposta, sem
-// sair do navegador) ou null, e a requisição segue normal. null remove o override
+// override({ method, url, params, data }) devolve { refusal } (a mensagem da recusa), { data } (a resposta,
+// ou a Promise dela, sem sair do navegador) ou null, e a requisição segue normal. null remove o override
 export function setRequestOverride(override) {
   requestOverride = override;
 }
@@ -41,10 +41,11 @@ export const apiClient = axios.create({
 
 //Incluindo o TOKEN a cada requisição
 apiClient.interceptors.request.use((config) => {
-  const override = requestOverride?.({ method: config.method, url: config.url, params: config.params });
+  const { method, url, params, data } = config;
+  const override = requestOverride?.({ method, url, params, data });
   if (override?.refusal) throw new BlockedRequestError(override.refusal);
   if (override) {
-    config.adapter = async () => ({ data: override.data, status: 200, statusText: "OK", headers: {}, config });
+    config.adapter = async () => ({ data: await override.data, status: 200, statusText: "OK", headers: {}, config });
   }
   const token = localStorage.getItem(AUTH_TOKEN_KEY);
   if (token) {

@@ -164,6 +164,17 @@ function setNativeValue(element, value, eventName) {
   element.dispatchEvent(new Event(eventName, { bubbles: true }));
 }
 
+function findOption(select, { value, text }) {
+  const options = [...select.options];
+  if (value) return options.find((option) => option.value === value);
+  if (!text) return options.find((option) => option.value);
+  const wanted = normalizeText(text);
+  return (
+    options.find((option) => normalizeText(option.textContent) === wanted) ??
+    options.find((option) => normalizeText(option.textContent).includes(wanted))
+  );
+}
+
 async function moveAndClick(action, run, stage) {
   const element = await waitForElement(run, action.target, { text: action.text, enabled: true });
   await moveTo(run, stage, element);
@@ -264,7 +275,7 @@ const screenActions = {
   },
 
   async waitForElement(action, run) {
-    await waitForElement(run, action.target, { timeout: action.timeout });
+    await waitForElement(run, action.target, { text: action.text, timeout: action.timeout });
   },
 
   async move(action, run, stage) {
@@ -295,15 +306,29 @@ const screenActions = {
     await run.wait(AFTER_CLICK_MS);
   },
 
-  // Só o <select> nativo. Sem value, fica a primeira opção preenchida (os values podem ser ids) ou,
-  // se não há nenhuma, o campo como está
+  // O campo de data nativo não aceita uma data pela metade: recebe o value (ISO) de uma vez
+  async fillDate(action, run, stage) {
+    const element = await focusField(action, run, stage);
+    setNativeValue(element, action.value, "input");
+    await run.wait(AFTER_CLICK_MS);
+  },
+
+  // Só o <select> nativo, pelo value ou pelo texto da opção (os values podem ser ids), que pode ainda
+  // vir da API. Sem nenhum dos dois, fica a primeira opção preenchida ou, se não há, o campo como está
   async select(action, run, stage) {
     const element = await waitForElement(run, action.target, { enabled: true });
-    const option = [...element.options].find(({ value }) => (action.value ? value === action.value : value));
-    if (!option && action.value) throw new TourTargetError(`${action.target} (opção "${action.value}")`);
+    const wanted = action.value ?? action.text;
+    const option = await run.poll({
+      attempt: () => findOption(element, action),
+      timeout: wanted ? DEFAULT_TIMEOUT_MS : 0,
+      onTimeout: () => {
+        if (wanted) throw new TourTargetError(`${action.target} (opção "${wanted}")`);
+        return true;
+      },
+    });
     await moveTo(run, stage, element);
     await press(run, stage);
-    if (option) setNativeValue(element, option.value, "change");
+    if (option !== true) setNativeValue(element, option.value, "change");
     await run.wait(AFTER_CLICK_MS);
   },
 

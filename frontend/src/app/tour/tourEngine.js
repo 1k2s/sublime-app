@@ -11,7 +11,8 @@ import { createRun, TOUR_CANCELLED, TourTargetError } from "./tourRun";
 const PAGE_TIMEOUT_MS = 10000;
 // O primeiro alvo da tela espera os dados da API
 const STEP_TARGET_TIMEOUT_MS = 8000;
-const FORM_TIMEOUT_MS = 2000;
+// Um formulário pode esperar o catálogo ou a lista recarregada (ex: o aditivo)
+const FORM_TIMEOUT_MS = 8000;
 // Tempo para o React aplicar a mudança de estado pedida à tela
 const SETTLE_MS = 80;
 
@@ -33,14 +34,25 @@ function refuseWrites({ method = "get", url = "" }) {
   return isPreview ? null : WRITE_BLOCKED_MESSAGE;
 }
 
-// O override do apiClient com o tour aberto: a trava e, nas leituras, os dados de exemplo
+// As leituras com dados de pessoas: sem exemplo, são recusadas, para os dados reais não aparecerem na
+// apresentação. O catálogo e a própria sessão (/users/me) seguem para a API
+const PERSONAL_DATA_PATH = /^\/(patients|contracts|billing|payments|consultations|providers|users)(\/|$)/;
+const OWN_USER_PATH = "/users/me";
+const NO_EXAMPLE_MESSAGE = "Este conteúdo não faz parte da apresentação. Feche-a para ver os dados.";
+
+function refusePersonalData({ method, url }) {
+  const isPersonalData = READ_METHODS.includes(method) && url !== OWN_USER_PATH && PERSONAL_DATA_PATH.test(url);
+  return isPersonalData ? { refusal: NO_EXAMPLE_MESSAGE } : null;
+}
+
+// O override do apiClient com o tour aberto: a trava, os dados de exemplo e a recusa do que não tem exemplo
 function createRequestOverride() {
   const respond = createTourData();
-  return ({ method = "get", url, params }) => {
-    const refusal = refuseWrites({ method, url });
+  return ({ method: requestMethod = "get", url = "", params, data }) => {
+    const request = { method: requestMethod.toLowerCase(), url, params, data };
+    const refusal = refuseWrites(request);
     if (refusal) return { refusal };
-    const data = method.toLowerCase() === "get" ? respond({ url, params }) : undefined;
-    return data === undefined ? null : { data };
+    return respond(request) ?? refusePersonalData(request);
   };
 }
 
