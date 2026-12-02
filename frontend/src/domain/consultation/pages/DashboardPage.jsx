@@ -1,7 +1,8 @@
-// Dashboard: o rendimento do período (Hoje, Esta semana, Este mês ou Personalizado), pela data do
-// lançamento, nas abas "Resumo" (os números e a lista) e "Panorama executivo" (a pizza da
-// composição do repasse). Todos os números vêm do backend: a tela não soma.
-// O PROVIDER vê só os dele; o ADMIN vê todos e escolhe um prestador na lista ao lado dos números
+// Dashboard: o rendimento do período (Hoje, Esta semana, Este mês, Mês passado ou Personalizado),
+// pela data do lançamento. Todos os números vêm do backend: a tela não soma.
+// O ADMIN vê todos e escolhe um prestador na lista ao lado dos números, nas abas "Resumo" (os
+// números e a lista) e "Panorama executivo" (o anel da composição do repasse). O PROVIDER vê só os
+// dele e só o Resumo, sem a barra de abas: o Panorama repetiria os mesmos números
 import { lazy, Suspense, useState } from "react";
 import { useAuth } from "@/domain/auth/context/useAuth";
 import { ROLES } from "@/domain/auth/roles";
@@ -14,7 +15,7 @@ import { EarningsNumbers } from "../components/EarningsNumbers";
 import { LaunchedConsultationsTable } from "../components/LaunchedConsultationsTable";
 import { PeriodSelector } from "../components/PeriodSelector";
 import { ProviderEarningsList } from "../components/ProviderEarningsList";
-import { useDashboardPeriod } from "../hooks/useDashboardPeriod";
+import { CUSTOM_PERIOD, useDashboardPeriod } from "../hooks/useDashboardPeriod";
 import { ALL_STATUSES, filterConsultations } from "../utils/filterConsultations";
 import styles from "./DashboardPage.module.css";
 
@@ -32,7 +33,10 @@ export function DashboardPage() {
   const [status, setStatus] = useState(ALL_STATUSES);
   const [activeTab, setActiveTab] = useState("summary");
 
-  const summaryQuery = useEarningsSummary(readingProviderId);
+  // Do resumo, a tela só usa as datas dos períodos (Hoje, Esta semana, Este mês e Mês passado), e
+  // elas não dependem do prestador: buscado uma vez, sem ele. Com o prestador na chave, cada clique num prestador
+  // novo esvaziava o período até a resposta chegar, e a tela piscava
+  const summaryQuery = useEarningsSummary();
   const period = useDashboardPeriod(summaryQuery.data);
   const earningsQuery = useEarnings({ providerId: readingProviderId, from: period.from, to: period.to });
   // A lista dos prestadores: o earnings sem prestador. Em "Todos" (e para o PROVIDER) é a mesma
@@ -46,6 +50,29 @@ export function DashboardPage() {
   const hasPeriod = Boolean(period.from && period.to);
   const isEarningsLoading = summaryQuery.isLoading || (hasPeriod && earningsQuery.isLoading);
   const earningsError = summaryQuery.error?.message ?? earningsQuery.error?.message;
+
+  // O período que não serve vira uma mensagem só, no lugar dos números, da lista e dos
+  // prestadores: o Personalizado sem as duas datas (nada é buscado) ou recusado pelo backend (400:
+  // a data inicial depois da final; a listagem não confere e devolveria a lista vazia)
+  function renderPeriodNotice() {
+    if (period.periodKey === CUSTOM_PERIOD && !hasPeriod) {
+      return (
+        <p className={styles.periodHint} role="status">
+          Escolha as duas datas do período.
+        </p>
+      );
+    }
+    if (earningsQuery.error?.response?.status === 400) {
+      return (
+        <p className={styles.periodError} role="alert">
+          {earningsQuery.error.message}
+        </p>
+      );
+    }
+    return null;
+  }
+
+  const periodNotice = renderPeriodNotice();
 
   // O conteúdo de cada aba e, para o ADMIN, a lista dos prestadores ao lado, com a mesma altura
   function withProviders(content) {
@@ -67,8 +94,8 @@ export function DashboardPage() {
     {
       value: "summary",
       label: "Resumo",
-      icon: MonitorDashboardIcon,
-      content: (
+      icon: TableIcon,
+      content: periodNotice ?? (
         <div className={styles.panel}>
           {withProviders(
             <EarningsNumbers
@@ -91,11 +118,11 @@ export function DashboardPage() {
         </div>
       ),
     },
-    {
+    isAdmin && {
       value: "panorama",
       label: "Panorama executivo",
-      icon: TableIcon,
-      content: withProviders(
+      icon: MonitorDashboardIcon,
+      content: periodNotice ?? withProviders(
         <Suspense fallback={<PageLoader variant="section" label="Carregando o Panorama executivo..." />}>
           <PayoutCompositionChart
             earnings={earningsQuery.data}
@@ -105,7 +132,7 @@ export function DashboardPage() {
         </Suspense>
       ),
     },
-  ];
+  ].filter(Boolean);
 
   return (
     <div className={styles.page}>
@@ -123,14 +150,7 @@ export function DashboardPage() {
         tabs={tabs}
         activeTab={activeTab}
         onChange={setActiveTab}
-        toolbar={
-          <div className={styles.filters}>
-            <PeriodSelector period={period} />
-            {!hasPeriod && !summaryQuery.isLoading && (
-              <p className={styles.hint}>Escolha as duas datas do período.</p>
-            )}
-          </div>
-        }
+        toolbar={<PeriodSelector period={period} />}
       />
     </div>
   );

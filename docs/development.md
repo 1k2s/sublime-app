@@ -203,6 +203,13 @@ histórico, e o Flyway recusa iniciar num schema que já tem tabelas. **Zere uma
 
 Depois disso, ninguém mais precisa zerar: cada mudança chega como migration.
 
+O mesmo vale, uma vez, para um banco criado **antes da versão estável** (2026-11-27,
+[ADR 0052](adr/0052-versao-estavel-do-banco.md)): a V1 foi revisada antes de congelar, e o
+backend não sobe, com a mensagem `Migration checksum mismatch for migration version 1`. O
+Flyway guarda o *checksum* de cada migration aplicada e recusa um arquivo que mudou. Zere com os
+mesmos 3 passos; o `flyway repair` não serve (ele só troca o *checksum* guardado, e o banco
+continuaria com a estrutura antiga).
+
 ### Constraints do banco
 
 As constraints são as regras que o próprio banco garante, recusando a gravação que as

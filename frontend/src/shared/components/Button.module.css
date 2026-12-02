@@ -34,9 +34,11 @@
   filter: brightness(0.95);
 }
 
+/* Os botões brancos (outline e danger) com a sombra dos controles, para não sumirem no fundo */
 .outline {
   border-color: var(--color-border);
   background: #ffffff;
+  box-shadow: var(--shadow-control);
   color: #374151;
 }
 
@@ -48,6 +50,7 @@
 .danger {
   border-color: var(--color-danger);
   background: var(--color-surface);
+  box-shadow: var(--shadow-control);
   color: var(--color-danger);
 }
 

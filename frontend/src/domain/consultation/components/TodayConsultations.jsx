@@ -17,7 +17,8 @@ const MESSAGES = {
   emptyHint: "Os atendimentos lançados aparecem aqui.",
 };
 
-// lastLaunched: { id, remainingSessions } do último lançamento desta tela
+// lastLaunched: { id, remainingSessions } do último lançamento desta tela. showValue: o valor da
+// sessão (o que o paciente paga), só para o ADMIN; o prestador vê o repasse dele
 export function TodayConsultations({
   consultations = [],
   isLoading = false,
@@ -25,6 +26,7 @@ export function TodayConsultations({
   lastLaunched,
   onUndo,
   undoingId,
+  showValue = false,
   className,
 }) {
   const [confirmingId, setConfirmingId] = useState(null);
@@ -61,7 +63,7 @@ export function TodayConsultations({
         `${consultation.techniqueName}${consultation.sessionDurationPriceId != null ? ` · ${consultation.durationMinutes} min` : ""}`,
     },
     { key: "status", header: "Status", cell: (consultation) => getConsultationStatusLabel(consultation.status) },
-    {
+    showValue && {
       key: "value",
       header: "Valor",
       align: "right",
@@ -99,7 +101,7 @@ export function TodayConsultations({
           </button>
         ),
     },
-  ];
+  ].filter(Boolean);
 
   return (
     <section className={[styles.section, className].filter(Boolean).join(" ")} aria-label="Lançamentos de hoje">

@@ -58,8 +58,12 @@
   --color-title: #1f2937;
   --color-muted: #6b7280;
   --radius: 12px;
-  /* Cards se destacam do fundo pela sombra, não pela borda */
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 16px rgb(16 24 40 / 0.06);
+  /* Cards se destacam do fundo pela sombra, não pela borda. O contraste vem da cor, não do
+     tamanho: curta (até ~10px do card), cabe no espaço em volta das telas sem ser cortada reta */
+  --shadow-card: 0 1px 3px rgb(16 24 40 / 0.14), 0 2px 8px rgb(16 24 40 / 0.12);
+  /* Campos e botões brancos: a mesma ideia, menor (o controle é pequeno; a do card pesaria). No
+     foco, junto com o anel verde: box-shadow: 0 0 0 3px var(--color-primary-soft), var(--shadow-control) */
+  --shadow-control: 0 1px 2px rgb(16 24 40 / 0.12), 0 1px 4px rgb(16 24 40 / 0.08);
 
   /* Casca do app: o menu lateral claro (fundo, texto, ícones, o nome da marca e o item ativo); o
      conteúdo usa as cores acima. A pílula da tela aberta é a cor do painel (--color-bg) */

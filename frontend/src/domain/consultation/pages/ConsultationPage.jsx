@@ -141,6 +141,7 @@ export function ConsultationPage() {
           lastLaunched={lastLaunched}
           onUndo={handleUndo}
           undoingId={deactivateConsultation.isPending ? deactivateConsultation.variables : null}
+          showValue={isAdmin}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
-// Barra de lançamento, toda pelo teclado: cada campo filtra o que se digita, as setas percorrem e
-// o Enter escolhe e pula para o próximo campo; do status (o último), o Enter leva ao botão
+// Barra de lançamento, toda pelo teclado: cada campo abre a lista ao receber o foco (as setas
+// escolhem sem digitar nada), filtra o que se digita, e o Enter escolhe e pula para o próximo
+// campo; do status (o último), o Enter leva ao botão
 // Lançar (destacado), e mais um Enter lança. A data fica fora da sequência: é Hoje, e o
 // Retroativo (com liberação) se escolhe à parte. Os campos vêm do useLaunchDraft; os valores e o
 // contrato saem da API.
@@ -75,13 +76,6 @@ export function LaunchBar({
     refsByField[next]?.current.focus();
   }
 
-  function handleDurationKeyDown(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      focusNext("durationMinutes");
-    }
-  }
-
   const durationOptions = (option?.durationOptions ?? []).map((minutes) => ({
     value: String(minutes),
     label: `${minutes} min`,
@@ -115,6 +109,7 @@ export function LaunchBar({
                 value={providerId}
                 onChange={onProviderChange}
                 onConfirm={() => focusNext("providerId")}
+                openOnFocus
                 placeholder="Digite o prestador"
                 emptyMessage="Nenhum prestador encontrado"
                 invalid={Boolean(draft.errors.providerId)}
@@ -132,6 +127,7 @@ export function LaunchBar({
               value={draft.fields.patientId}
               onChange={draft.setPatientId}
               onConfirm={() => focusNext("patientId")}
+              openOnFocus
               placeholder="Digite o nome"
               emptyMessage="Nenhum paciente encontrado"
               invalid={Boolean(draft.errors.patientId)}
@@ -152,6 +148,7 @@ export function LaunchBar({
               value={draft.fields.techniqueId}
               onChange={draft.setTechniqueId}
               onConfirm={() => focusNext("techniqueId")}
+              openOnFocus
               placeholder="Digite a técnica"
               emptyMessage="Nenhuma técnica encontrada"
               suggested={draft.isSuggested("techniqueId")}
@@ -184,35 +181,21 @@ export function LaunchBar({
             htmlFor="launch-duration"
             error={draft.errors.durationMinutes}
           >
-            {option?.anyDurationAllowed ? (
-              <Input
-                id="launch-duration"
-                ref={durationRef}
-                type="number"
-                min="1"
-                inputMode="numeric"
-                className={draft.isSuggested("durationMinutes") ? styles.suggested : undefined}
-                value={draft.fields.durationMinutes}
-                onChange={(event) => draft.setDurationMinutes(event.target.value)}
-                onFocus={(event) => event.target.select()}
-                onKeyDown={handleDurationKeyDown}
-                invalid={Boolean(draft.errors.durationMinutes)}
-              />
-            ) : (
-              <Combobox
-                id="launch-duration"
-                ref={durationRef}
-                options={durationOptions}
-                value={draft.fields.durationMinutes}
-                onChange={draft.setDurationMinutes}
-                onConfirm={() => focusNext("durationMinutes")}
-                openOnFocus
-                placeholder={draft.isLoadingOptions ? "..." : "min"}
-                disabled={isDurationDisabled}
-                suggested={draft.isSuggested("durationMinutes")}
-                invalid={Boolean(draft.errors.durationMinutes)}
-              />
-            )}
+            {/* Sempre a lista, em todos os grupos (no Pilates em Grupo, só os 60 min da aula): um
+                campo que trocasse de tipo depois de as opções chegarem perderia o foco do Enter */}
+            <Combobox
+              id="launch-duration"
+              ref={durationRef}
+              options={durationOptions}
+              value={draft.fields.durationMinutes}
+              onChange={draft.setDurationMinutes}
+              onConfirm={() => focusNext("durationMinutes")}
+              openOnFocus
+              placeholder={draft.isLoadingOptions ? "..." : "min"}
+              disabled={isDurationDisabled}
+              suggested={draft.isSuggested("durationMinutes")}
+              invalid={Boolean(draft.errors.durationMinutes)}
+            />
           </FormField>
         </div>
 

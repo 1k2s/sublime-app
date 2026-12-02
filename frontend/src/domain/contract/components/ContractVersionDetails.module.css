@@ -73,12 +73,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Altura mínima: sem ela, no histórico (a linha do tempo e o título em cima, e os dados do aditivo
+   maiores) a lista era espremida até zero e os itens sumiam. Com um item e meio à vista, dá para
+   ver que rola; se nem isso couber, rola o painel inteiro (o .panel do ContractDetailsModal) */
 .items {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 10px;
-  min-height: 0;
+  min-height: 150px;
 }
 
 /* "Itens (N)" separado da lista pela mesma linha sutil */

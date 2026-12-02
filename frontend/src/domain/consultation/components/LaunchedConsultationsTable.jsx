@@ -2,10 +2,11 @@
 // A altura é do pai: o título e o filtro ficam parados, e a tabela rola por dentro.
 // Mostra as duas datas: o retroativo aparece pela diferença entre elas. O desfeito (inativo)
 // continua na lista, marcado, e não entra no total (o total vem do backend)
+import { ListFilter } from "lucide-react";
 import { Badge } from "@/shared/components/Badge";
 import { DataTable } from "@/shared/components/DataTable";
 import { ListMessage } from "@/shared/components/ListMessage";
-import { Select } from "@/shared/components/Select";
+import { RichSelect } from "@/shared/components/RichSelect";
 import { formatDate, formatDateTime } from "@/shared/utils/date";
 import { formatCurrency } from "@/shared/utils/money";
 import { CONSULTATION_STATUS_OPTIONS, getConsultationStatusLabel } from "../display/consultationStatuses";
@@ -73,18 +74,21 @@ export function LaunchedConsultationsTable({
     <section className={[styles.section, className].filter(Boolean).join(" ")} aria-label="Atendimentos do período">
       <div className={styles.header}>
         <h2 className={styles.title}>Atendimentos do período</h2>
-        <label className={styles.statusFilter}>
-          <span className={styles.statusLabel}>Status</span>
+        {/* O filtro no padrão dos filtros de Preços (RichSelect com o ícone) */}
+        <div className={styles.statusFilter}>
+          <label htmlFor="dashboard-status" className={styles.statusLabel}>
+            Status
+          </label>
           <span className={styles.statusSelect}>
-            <Select value={status} onChange={(event) => onStatusChange(event.target.value)}>
-              {STATUS_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+            <RichSelect
+              id="dashboard-status"
+              icon={ListFilter}
+              value={status}
+              options={STATUS_FILTER_OPTIONS}
+              onChange={onStatusChange}
+            />
           </span>
-        </label>
+        </div>
       </div>
       {isEmpty ? (
         <ListMessage

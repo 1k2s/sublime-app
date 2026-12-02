@@ -174,14 +174,17 @@ O rendimento conta pela **data do lançamento** (por isso o `UPDATE` do "Prepara
 exatos de "Esta semana" e "Este mês" dependem do dia em que a massa foi criada; o que vale sempre:
 
 - [ ] **Hoje:** 1 realizado (a aula da Beatriz) e 1 falta cobrada (a desmarcação da Camila).
-- [ ] **Os períodos mudam os números:** Hoje, Esta semana e Este mês mostram valores diferentes, e
-      cada um muda os cartões, a lista e o anel do Panorama; o intervalo aparece ao lado.
+- [ ] **Os períodos mudam os números:** Hoje, Esta semana, Este mês e Mês passado mostram valores
+      diferentes, e cada um muda os cartões, a lista e o anel do Panorama; o intervalo aparece ao
+      lado. No começo do mês, "Esta semana" pode somar mais que "Este mês" (a semana começou no mês
+      anterior); o mês anterior inteiro está no "Mês passado".
 - [ ] **As 4 faltas cobradas da massa** são dos últimos 3 dias (Camila 2, Ricardo 1, Beatriz 1).
 - [ ] **No Personalizado**, sem as duas datas, a tela pede o período; com o mês anterior ao da massa,
       aparecem só os atendimentos daquele mês.
 - [ ] O clique num prestador na lista ao lado filtra os cartões e a lista; "Todos" volta.
-- [ ] O filtro de status da lista: "Falta" e "Desmarcação fora do prazo" mostram só as faltas.
-- [ ] Entre como prestadora: ela vê só os dela, sem a lista de prestadores.
+- [ ] O filtro de status da lista: "Faltou" e "Desmarcou fora do prazo" mostram só as faltas.
+- [ ] Entre como prestadora: ela vê só os dela, sem a lista de prestadores, só o Resumo (sem as
+      abas).
 
 ## 8. Para anotar enquanto testa
 

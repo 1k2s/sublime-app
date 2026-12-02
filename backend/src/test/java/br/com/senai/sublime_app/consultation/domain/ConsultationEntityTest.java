@@ -17,6 +17,7 @@ import br.com.senai.sublime_app.pricing.domain.Money;
 import br.com.senai.sublime_app.pricing.domain.PlanEntity;
 import br.com.senai.sublime_app.pricing.domain.PricingGroupEntity;
 import br.com.senai.sublime_app.pricing.domain.SessionDurationPriceEntity;
+import br.com.senai.sublime_app.pricing.domain.SessionFrequencyPriceEntity;
 import br.com.senai.sublime_app.pricing.domain.TechniqueEntity;
 import br.com.senai.sublime_app.pricing.enums.PlanType;
 import br.com.senai.sublime_app.pricing.enums.PricingModel;
@@ -65,6 +66,53 @@ class ConsultationEntityTest {
                     .isInstanceOf(BusinessRuleException.class)
                     .hasMessage("A data do lançamento é obrigatória.");
         }
+    }
+
+    @Nested
+    @DisplayName("Duração da aula do Pilates em Grupo")
+    class GroupClassDuration {
+
+        @Test
+        @DisplayName("Aceita a aula do Pilates em Grupo com 60 minutos")
+        void acceptsSixtyMinuteGroupClass() {
+            ConsultationEntity consultation = newGroupClass(60);
+
+            assertThat(consultation.getDurationMinutes()).isEqualTo(60);
+        }
+
+        @Test
+        @DisplayName("Recusa a aula do Pilates em Grupo com outra duração")
+        void rejectsGroupClassWithOtherDuration() {
+            assertThatThrownBy(() -> newGroupClass(45))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("A aula de Pilates em Grupo dura 60 minutos.");
+        }
+
+        @Test
+        @DisplayName("Não vale para o Pilates em Dupla (por duração): 30 minutos continua aceito")
+        void doesNotApplyToDurationBasedPilates() {
+            ConsultationEntity consultation = newConsultation(LocalDateTime.of(2026, 11, 24, 10, 0));
+
+            assertThat(consultation.getDurationMinutes()).isEqualTo(DURATION_MINUTES);
+        }
+    }
+
+    // Uma aula do Pilates em Grupo pelo preço por frequência (o caso 1 de um contrato do Grupo), com
+    // a duração informada. O contrato não entra: a regra da duração é da linha de preço
+    private static ConsultationEntity newGroupClass(int durationMinutes) {
+        PricingGroupEntity groupGroup = new PricingGroupEntity("Em Grupo", PricingModel.FREQUENCY_BASED);
+        ReflectionTestUtils.setField(groupGroup, "id", 4L);
+        TechniqueEntity technique = new TechniqueEntity("Pilates em Grupo", groupGroup);
+        PlanEntity monthly = new PlanEntity("Mensal", PlanType.MONTHLY_FEE, null, 4);
+        SessionFrequencyPriceEntity price = new SessionFrequencyPriceEntity(groupGroup, monthly, 2,
+                Money.of(new BigDecimal("73.63")), LocalDate.of(2026, 1, 1));
+        UserEntity user = new UserEntity("prestador@sublime.test", "hash-qualquer", Role.PROVIDER);
+        ProviderEntity provider = new ProviderEntity(user, "Ana Souza", null, null);
+        PatientEntity patient = new PatientEntity("Carla Mendes", "11122233344", LocalDate.of(1988, 4, 12),
+                null, null, null, null);
+
+        return new ConsultationEntity(patient, null, provider, user, LocalDateTime.of(2026, 11, 24, 10, 0), technique,
+                durationMinutes, OCCURRED_AT, ConsultationStatus.ATTENDED, null, price);
     }
 
     // Um Avulso válido (paciente sem contrato, preço por duração), mudando só a data do lançamento

@@ -13,12 +13,6 @@
   min-height: 0;
 }
 
-.filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* O Resumo enche o painel: os números em cima e a tabela no que sobra */
 .panel {
   display: flex;
@@ -48,10 +42,25 @@
   min-height: 200px;
 }
 
-.hint {
+/* O período que não serve: a mensagem no lugar do conteúdo da aba. A dica em tom neutro; a
+   recusa do backend no tom de erro (o mesmo dos números) */
+.periodHint,
+.periodError {
   margin: 0;
-  color: var(--color-muted);
+  padding: 16px 18px;
+  border-radius: var(--radius);
   font-size: 14px;
+}
+
+.periodHint {
+  border: 1px dashed var(--color-border);
+  color: var(--color-muted);
+}
+
+.periodError {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-weight: 600;
 }
 
 /* Tela estreita: a lista vai para baixo, com altura máxima própria */

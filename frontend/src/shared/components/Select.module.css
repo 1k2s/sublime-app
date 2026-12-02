@@ -9,6 +9,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: #ffffff;
+  box-shadow: var(--shadow-control);
   color: #374151;
   font: inherit;
   font-size: 14px;
@@ -19,7 +20,7 @@
 .select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
+  box-shadow: 0 0 0 3px var(--color-primary-soft), var(--shadow-control);
 }
 
 .select:disabled {

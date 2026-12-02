@@ -101,8 +101,8 @@ public class ConsultationController {
     }
 
     @Operation(summary = "Resumo do rendimento", description = """
-            Retorna o rendimento de hoje, da semana e do mês, cada um com o início e o fim do
-            período, e as faltas cobradas à parte.
+            Retorna o rendimento de hoje, da semana, do mês e do mês passado, cada um com o início
+            e o fim do período, e as faltas cobradas à parte.
 
             **Perfis:** ADMIN (com o `providerId`, só aquele; sem, todos) e PROVIDER (sempre o
             dele). Regras: "Rendimento" em Consultation, no `docs/domain-model.md`.

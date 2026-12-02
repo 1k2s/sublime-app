@@ -697,7 +697,7 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
   componentes (`var(--color-primary)`), para a paleta mudar num lugar só:
   - base: `--color-bg`, `--color-surface`, `--color-primary`, `--color-primary-soft`,
     `--color-accent`, `--color-border`, `--color-text`, `--color-title`, `--color-muted`,
-    `--radius`, `--shadow-card`;
+    `--radius`, `--shadow-card` (cards e tabelas) e `--shadow-control` (campos e botões brancos);
   - estados: `--color-warning-*` (aviso, ex: "Vencido") e `--color-danger`,
     `--color-danger-bg`, `--color-danger-soft` (erro e inativo);
   - `--color-suggestion-bg` e `--color-suggestion-border`: um valor sugerido pela tela que o
@@ -722,7 +722,10 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
   transformação de maiúsculas): o rótulo vem do `display/` do módulo, já com a maiúscula certa.
 - **Abas:** `Tabs` (`shared/components`), todas com a mesma largura e a linha da ativa
   deslizando entre elas; o painel é de quem usa, com altura fixa para o modal não mudar de
-  tamanho ao trocar (ex: o detalhe do contrato e a conta do paciente).
+  tamanho ao trocar (ex: o detalhe do contrato e a conta do paciente). No painel de altura fixa,
+  a lista que rola por dentro tem uma **altura mínima**, e o painel inteiro rola quando nem assim
+  cabe: sem isso, a lista é espremida até zero e some (ex: os itens no histórico do contrato).
+  **Uma aba só, sem a barra** (ex: o Dashboard do prestador, só com o Resumo): fica o conteúdo.
 - `Modal variant="soft"` (ex: o plano na tela de Preços): `eyebrow` com as etiquetas acima do
   título, título maior, cabeçalho sem borda e rodapé com fundo. `Modal size="medium"`: detalhe
   com mais conteúdo (ex: o contrato, com abas), com a largura acompanhando a tela entre um
@@ -750,12 +753,20 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
   vencimento), no lugar do erro; o erro, quando há, toma o lugar dela.
 - **Seleção num formulário:** `Select` (nativo, poucas opções), `RichSelect` (opções ricas, por
   clique) e `Combobox` (digitar e filtrar, todo pelo teclado: o Enter escolhe e confirma o campo
-  preenchido, e o `onConfirm` leva ao próximo campo; ex: a barra do Lançamento).
+  preenchido, e o `onConfirm` leva ao próximo campo; com `openOnFocus`, a lista abre ao receber o
+  foco e as setas escolhem sem digitar; ex: a barra do Lançamento, em todos os campos).
+- **Filtro de lista numa tela:** `RichSelect` com o ícone (ex: o grupo e a técnica em Preços, o
+  status no Dashboard). Poucas opções lado a lado: as pílulas (`FilterPills`, ex: o status nas
+  listagens).
 - **Cards se destacam do fundo pela sombra (`--shadow-card`), não pela borda.** A borda fica
-  para separações dentro do card (linhas da tabela, itens de uma lista, campos).
+  para separações dentro do card (linhas da tabela, itens de uma lista, campos). O contraste vem
+  da cor da sombra, não do tamanho: curta, ela cabe no espaço em volta das telas sem ser cortada
+  reta pelo contêiner que rola.
 - **Controle tem cara de controle; informação, de card.** Filtros e escolhas ficam em controles
-  com borda ou trilho (controle segmentado, `Select`, linhas clicáveis com seta); o card branco
-  com sombra é só leitura. Um valor não se repete num botão e num card (ex: o Dashboard).
+  com borda ou trilho (controle segmentado, `Select`, linhas clicáveis com seta), com a sombra
+  pequena dos controles (`--shadow-control`, nos campos e nos botões brancos; no foco, junto com o
+  anel verde); o card com a sombra maior é só leitura. Um valor não se repete num botão e num card
+  (ex: o Dashboard).
 
 ### Rotas e sessão
 

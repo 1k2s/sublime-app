@@ -61,9 +61,6 @@ public class ConsultationService {
     // Caso 2 no Pilates em Grupo: aula experimental, sempre pelo preço de 1x por semana
     private static final int TRIAL_CLASS_WEEKLY_FREQUENCY = 1;
 
-    // Duração sugerida no Pilates em Grupo (só registra a aula; sem preço por duração)
-    private static final int GROUP_CLASS_DEFAULT_DURATION_MINUTES = 60;
-
     // Quantos pacientes recentes a tela de lançamento mostra
     private static final int RECENT_PATIENTS_LIMIT = 8;
 
@@ -215,17 +212,21 @@ public class ConsultationService {
     // realizados ativos, pela data do lançamento; as faltas cobradas à parte
     // ---------------------------------------------------------------------------
 
-    // Hoje, a semana (segunda a domingo) e o mês do calendário de hoje, no fuso da clínica
+    // Hoje, a semana (segunda a domingo), o mês do calendário de hoje e o mês anterior, no fuso
+    // da clínica
     @Transactional(readOnly = true)
     public EarningsSummaryResponseDTO findEarningsSummary(Long providerId, CurrentUser currentUser) {
         Long effectiveProviderId = resolveProviderIdForEarnings(providerId, currentUser);
         LocalDate today = LocalDate.now();
         LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate lastMonth = today.minusMonths(1);
         return new EarningsSummaryResponseDTO(
                 earningsOf(effectiveProviderId, today, today, false),
                 earningsOf(effectiveProviderId, weekStart, weekStart.plusDays(6), false),
                 earningsOf(effectiveProviderId, today.withDayOfMonth(1),
-                        today.with(TemporalAdjusters.lastDayOfMonth()), false));
+                        today.with(TemporalAdjusters.lastDayOfMonth()), false),
+                earningsOf(effectiveProviderId, lastMonth.withDayOfMonth(1),
+                        lastMonth.with(TemporalAdjusters.lastDayOfMonth()), false));
     }
 
     // Um período qualquer. O ADMIN sem prestador recebe também o rendimento de cada um
@@ -454,7 +455,6 @@ public class ConsultationService {
                 ConsultationEntity.pricingSourceFor(contract, pricingGroup),
                 remainingSessions,
                 durations.options(),
-                durations.anyDurationAllowed(),
                 durations.suggested(),
                 durations.unavailableReason());
     }
@@ -470,16 +470,16 @@ public class ConsultationService {
                                 pricingGroup.getId(), PlanType.SINGLE_SESSION)),
                         null, "Não há preço avulso para " + technique.getName() + ".");
         return new LaunchOptionResponseDTO(null, null, null, false, null, PricingSource.SINGLE_SESSION, null,
-                durations.options(), durations.anyDurationAllowed(), durations.suggested(),
+                durations.options(), durations.suggested(),
                 durations.unavailableReason());
     }
 
-    // Caso 1: o contrato cobre o grupo. Pilates em Grupo: qualquer duração (a linha é a
+    // Caso 1: o contrato cobre o grupo. Pilates em Grupo: a duração da aula (a linha é a
     // travada). Por duração: as do plano do contrato no grupo, mais a travada (sugerida)
     private DurationChoice contractItemDurations(ContractItemEntity item, PlanEntity contractPlan,
             TechniqueEntity technique) {
         if (!item.isDurationBased()) {
-            return DurationChoice.anyDuration();
+            return DurationChoice.groupClass();
         }
         int locked = item.getSessionDurationPrice().getDurationMinutes();
         List<Integer> options = new ArrayList<>(currentDurationsOf(technique, contractPlan));
@@ -507,7 +507,7 @@ public class ConsultationService {
                             technique.getPricingGroup().getId(), plan.getId(), TRIAL_CLASS_WEEKLY_FREQUENCY)
                     .isPresent();
             return hasTrialPrice
-                    ? DurationChoice.anyDuration()
+                    ? DurationChoice.groupClass()
                     : DurationChoice.unavailable("Não há preço do plano " + plan.getName() + " para "
                             + technique.getName() + " " + TRIAL_CLASS_WEEKLY_FREQUENCY + "x por semana.");
         }
@@ -528,17 +528,17 @@ public class ConsultationService {
                 .toList();
     }
 
-    // As durações de uma opção: a lista com preço (vazia quando qualquer uma vale, no Pilates
-    // em Grupo), a sugerida e o motivo de não dar para lançar, quando não há preço
-    private record DurationChoice(List<Integer> options, boolean anyDurationAllowed, Integer suggested,
-            String unavailableReason) {
+    // As durações de uma opção: a lista com preço (no Pilates em Grupo, só a da aula), a sugerida
+    // e o motivo de não dar para lançar, quando não há preço
+    private record DurationChoice(List<Integer> options, Integer suggested, String unavailableReason) {
 
-        static DurationChoice anyDuration() {
-            return new DurationChoice(List.of(), true, GROUP_CLASS_DEFAULT_DURATION_MINUTES, null);
+        static DurationChoice groupClass() {
+            int minutes = ConsultationEntity.GROUP_CLASS_DURATION_MINUTES;
+            return new DurationChoice(List.of(minutes), minutes, null);
         }
 
         static DurationChoice unavailable(String reason) {
-            return new DurationChoice(List.of(), false, null, reason);
+            return new DurationChoice(List.of(), null, reason);
         }
 
         // Sem nenhuma duração com preço, a opção fica indisponível com o motivo. Sem sugerida,
@@ -548,7 +548,7 @@ public class ConsultationService {
                 return unavailable(reasonWhenEmpty);
             }
             Integer effectiveSuggested = suggested != null ? suggested : (options.size() == 1 ? options.get(0) : null);
-            return new DurationChoice(options, false, effectiveSuggested, null);
+            return new DurationChoice(options, effectiveSuggested, null);
         }
     }
 
