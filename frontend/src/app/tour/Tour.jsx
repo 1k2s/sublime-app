@@ -75,11 +75,11 @@ function TourLauncher({ onStartPage, onStartBeginning }) {
         <div className={styles.options}>
           {onStartPage && (
             <button type="button" className={styles.option} onClick={() => start(onStartPage)}>
-              Apresentar esta tela <kbd className={styles.key}>Alt+P</kbd>
+              Tour dessa tela <kbd className={styles.key}>Alt+P</kbd>
             </button>
           )}
           <button type="button" className={styles.option} onClick={() => start(onStartBeginning)}>
-            Apresentar desde o início
+            Tour desde o inicio
           </button>
         </div>
       )}
@@ -89,7 +89,7 @@ function TourLauncher({ onStartPage, onStartBeginning }) {
         aria-expanded={isOpen}
         onClick={() => setIsOpen((current) => !current)}
       >
-        <Play size={16} fill="currentColor" aria-hidden /> Apresentar
+        <Play size={16} fill="currentColor" aria-hidden /> Tour
       </button>
     </div>
   );
