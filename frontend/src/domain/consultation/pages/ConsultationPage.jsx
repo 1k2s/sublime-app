@@ -7,6 +7,7 @@ import { ROLES } from "@/domain/auth/roles";
 import { useTechniques } from "@/domain/pricing/api/usePricing";
 import { useProviders } from "@/domain/provider/api/useProviders";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import { formatDate } from "@/shared/utils/date";
 import {
@@ -27,10 +28,14 @@ import styles from "./ConsultationPage.module.css";
 
 export function ConsultationPage() {
   const { user } = useAuth();
-  const isAdmin = user?.role === ROLES.ADMIN.value;
-  const [providerId, setProviderId] = useLaunchProvider(isAdmin);
+  const isAdminUser = user?.role === ROLES.ADMIN.value;
+  // Só com o tour aberto: o id de um prestador de exemplo, e a barra aparece como ele a vê (o tour
+  // mostra o efeito da liberação de retroativo). Os dados continuam vindo da API (aqui, os exemplos)
+  const [providerView, setProviderView] = useState(null);
+  const isAdmin = isAdminUser && !providerView;
+  const [providerId, setProviderId] = useLaunchProvider(isAdminUser);
   // O ADMIN informa o prestador nas leituras; sem ele escolhido, elas esperam
-  const readingProviderId = isAdmin ? providerId || undefined : undefined;
+  const readingProviderId = providerView ?? (isAdmin ? providerId || undefined : undefined);
   const canRead = !isAdmin || Boolean(providerId);
 
   const summaryQuery = useDaySummary(readingProviderId, canRead);
@@ -74,6 +79,26 @@ export function ConsultationPage() {
     setLastLaunched(null);
     draft.reset();
   }
+
+  useTourActions("consultations", {
+    captureState: () => ({ providerId, providerView, lastLaunched, draft: draft.capture() }),
+    restoreState: (saved) => {
+      setProviderId(saved.providerId);
+      setProviderView(saved.providerView);
+      setLastLaunched(saved.lastLaunched);
+      draft.restore(saved.draft);
+    },
+    preparations: {
+      cleanBar: ({ providerId: chosenProviderId = "" }) => {
+        setProviderView(null);
+        handleProviderChange(chosenProviderId);
+      },
+      viewAsProvider: ({ providerId: viewedProviderId }) => {
+        handleProviderChange("");
+        setProviderView(String(viewedProviderId));
+      },
+    },
+  });
 
   // Lançado: o aviso de sucesso (o Enter fecha) e, ao fechar, a barra limpa com o foco no Paciente
   // (depois do aviso: senão ele devolveria o foco ao botão Lançar)

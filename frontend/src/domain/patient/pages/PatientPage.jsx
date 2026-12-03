@@ -15,15 +15,24 @@ import { PatientWizard } from "@/domain/patient/components/wizard/PatientWizard"
 import { filterPatients } from "@/domain/patient/filterPatients";
 import { Button } from "@/shared/components/Button";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError } from "@/shared/utils/alert";
 import styles from "@/domain/patient/pages/PatientPage.module.css";
 
+const INITIAL_STATE = {
+  view: "list",
+  search: "",
+  status: "ACTIVE",
+  selectedPatientId: null,
+  editingPatient: null,
+};
+
 export function PatientPage() {
-  const [view, setView] = useState("list");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("ACTIVE");
-  const [selectedPatientId, setSelectedPatientId] = useState(null);
-  const [editingPatient, setEditingPatient] = useState(null);
+  const [view, setView] = useState(INITIAL_STATE.view);
+  const [search, setSearch] = useState(INITIAL_STATE.search);
+  const [status, setStatus] = useState(INITIAL_STATE.status);
+  const [selectedPatientId, setSelectedPatientId] = useState(INITIAL_STATE.selectedPatientId);
+  const [editingPatient, setEditingPatient] = useState(INITIAL_STATE.editingPatient);
 
   const { data: patients = [], isLoading, isError } = usePatients();
   const createPatientMutation = useCreatePatient();
@@ -77,6 +86,23 @@ export function PatientPage() {
     setView("list");
   }
 
+  function showState(state) {
+    setView(state.view);
+    setSearch(state.search);
+    setStatus(state.status);
+    setSelectedPatientId(state.selectedPatientId);
+    setEditingPatient(state.editingPatient);
+  }
+
+  useTourActions("patients", {
+    captureState: () => ({ view, search, status, selectedPatientId, editingPatient }),
+    restoreState: showState,
+    preparations: {
+      cleanScreen: () => showState(INITIAL_STATE),
+      openForm: () => showState({ ...INITIAL_STATE, view: "create" }),
+    },
+  });
+
   return (
     <div className={styles.pageContainer}>
       {!isFormMode ? (
@@ -86,7 +112,7 @@ export function PatientPage() {
             title="Pacientes"
             description="Gerencie o cadastro de pacientes da clínica."
             action={
-              <Button onClick={handleStartCreate}>
+              <Button onClick={handleStartCreate} data-tour="patient-new">
                 <Plus size={18} /> Novo paciente
               </Button>
             }
@@ -129,7 +155,9 @@ export function PatientPage() {
             onBack={handleBackToList}
           />
 
+          {/* key: cada paciente (ou o cadastro novo) tem o próprio formulário */}
           <PatientWizard
+            key={editingPatient?.id ?? "new"}
             initialData={editingPatient}
             isSubmitting={isSubmitting}
             onCancel={handleBackToList}

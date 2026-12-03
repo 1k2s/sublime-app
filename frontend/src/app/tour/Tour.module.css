@@ -1,0 +1,258 @@
+/* Acima do Modal (100) e dos alertas do SweetAlert2 (1060) */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+}
+
+/* Um alerta do sistema está aberto: a camada passa para trás dele */
+.suspended {
+  z-index: 1000;
+}
+
+.mask {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shade {
+  fill: color-mix(in srgb, var(--color-title) 62%, transparent);
+}
+
+.outline {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+/* Durante a demonstração, os cliques de verdade não chegam à tela */
+.block {
+  position: absolute;
+  inset: 0;
+  cursor: progress;
+  pointer-events: auto;
+}
+
+/* O cursor */
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A ponta da seta fica exatamente no ponto */
+.arrow {
+  display: block;
+  margin: -2px 0 0 -3px;
+  fill: var(--color-title);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ring {
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-accent);
+  opacity: 0;
+  animation: press 0.5s ease-out;
+}
+
+@keyframes press {
+  from {
+    opacity: 1;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    transition: none;
+  }
+
+  .ring {
+    animation: none;
+  }
+}
+
+/* A caixa do passo */
+.box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(clamp(380px, 29vw, 480px), calc(100vw - 24px));
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 18px 50px rgb(16 24 40 / 0.28);
+  pointer-events: auto;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.chapter {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.title {
+  margin: 10px 0 8px;
+  color: var(--color-title);
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.description {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  margin: 16px 0;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.done {
+  color: var(--color-primary-strong);
+}
+
+.missing {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-primary-soft);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Os quatro controles numa linha só */
+.action {
+  height: 42px;
+  padding: 0 12px;
+  font-size: 14.5px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}
+
+/* O botão flutuante, abaixo do Modal (100) */
+.launcher {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 99px;
+  background: var(--color-primary-strong);
+  color: var(--color-surface);
+  font: inherit;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(46 66 42 / 0.35);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--color-primary);
+}
+
+.options {
+  display: grid;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(16 24 40 / 0.18);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--color-row-hover);
+}
+
+.key {
+  color: var(--color-muted);
+  font-size: 12px;
+}

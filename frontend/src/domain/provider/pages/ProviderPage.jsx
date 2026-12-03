@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Button } from "@/shared/components/Button";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError } from "@/shared/utils/alert";
 import { useUsers } from "@/domain/user/api/useUsers";
 import {
@@ -21,12 +22,19 @@ import { filterProviders } from "../utils/filterProviders";
 import { getAvailableUsers, withLinkedUser } from "../utils/providerUsers";
 import styles from "./ProviderPage.module.css";
 
+const INITIAL_STATE = {
+  search: "",
+  status: "ACTIVE",
+  selectedProviderId: null,
+  form: null,
+};
+
 export function ProviderPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("ACTIVE");
-  const [selectedProviderId, setSelectedProviderId] = useState(null);
+  const [search, setSearch] = useState(INITIAL_STATE.search);
+  const [status, setStatus] = useState(INITIAL_STATE.status);
+  const [selectedProviderId, setSelectedProviderId] = useState(INITIAL_STATE.selectedProviderId);
   // null = fechado; { provider: null } = cadastro; { provider } = edição
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(INITIAL_STATE.form);
 
   const providersQuery = useProviders();
   const usersQuery = useUsers();
@@ -49,6 +57,22 @@ export function ProviderPage() {
   const isError = providersQuery.isError || usersQuery.isError;
   const isSubmitting = createProviderMutation.isPending || updateProviderMutation.isPending;
   const isTogglingStatus = deactivateProviderMutation.isPending || activateProviderMutation.isPending;
+
+  function showState(state) {
+    setSearch(state.search);
+    setStatus(state.status);
+    setSelectedProviderId(state.selectedProviderId);
+    setForm(state.form);
+  }
+
+  useTourActions("providers", {
+    captureState: () => ({ search, status, selectedProviderId, form }),
+    restoreState: showState,
+    preparations: {
+      cleanScreen: () => showState(INITIAL_STATE),
+      openDetails: ({ providerId }) => showState({ ...INITIAL_STATE, selectedProviderId: providerId }),
+    },
+  });
 
   function openEdit(provider) {
     setSelectedProviderId(null);
@@ -90,7 +114,7 @@ export function ProviderPage() {
         title="Prestadores"
         description="Gerencie os prestadores da clínica e os percentuais de comissão."
         action={
-          <Button onClick={() => setForm({ provider: null })}>
+          <Button onClick={() => setForm({ provider: null })} data-tour="provider-new">
             <Plus size={18} /> Novo prestador
           </Button>
         }

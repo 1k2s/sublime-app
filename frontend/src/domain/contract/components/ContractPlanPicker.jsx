@@ -34,15 +34,17 @@ function toOptions(plans, family) {
 // plans: os contratáveis (ativos, sem o Avulso). value: o id escolhido, como texto.
 // onChange(plan | null): null quando o plano não tem versão no outro modo
 export function ContractPlanPicker({ id, plans = [], value, onChange, invalid = false }) {
-  const [isFamily, setIsFamily] = useState(false);
+  const [isFamilyMode, setIsFamilyMode] = useState(false);
   const selectedPlan = plans.find((plan) => String(plan.id) === value) ?? null;
+  // O modo é o do plano escolhido (o formulário pode trocá-lo por fora); sem plano, o último clicado
+  const isFamily = selectedPlan ? isFamilyPlan(selectedPlan) : isFamilyMode;
 
   // Trocar o modo leva o plano escolhido para a versão correspondente (Evolução ↔ Evolução
   // Familiar); sem versão no outro modo, o plano é limpo. Os itens guardam as escolhas, então
   // só os valores mudam
   function changeMode(family) {
     if (family === isFamily) return;
-    setIsFamily(family);
+    setIsFamilyMode(family);
     if (selectedPlan) onChange?.(findPlanCounterpart(selectedPlan, plans, family));
   }
 

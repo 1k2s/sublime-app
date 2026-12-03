@@ -31,7 +31,7 @@ export function RetroactiveGrantSection({ grant, isLoading = false, onGrant, isG
   }
 
   return (
-    <div className={styles.section}>
+    <div className={styles.section} data-tour="retroactive-grant">
       <h4 className={styles.title}>
         <CalendarClock size={14} aria-hidden /> Lançamento retroativo
       </h4>

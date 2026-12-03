@@ -9,6 +9,8 @@ Ela é o "contrato" da feature enquanto ela não está pronta.
   grupos e planos, as telas de cadastro e as técnicas na tabela de Preços.
 - [Tela de Configurações e senha forte](tela-de-configuracoes.md): cartão único com a conta no topo, uma
   linha por ajuste, a barra de força e a senha forte (maiúscula, minúscula, número e especial).
+- [Tour de apresentação](tour-apresentacao.md): o tour guiado para a apresentação do TCC, com um
+  cursor fictício que demonstra cada tela.
 
 As próximas estão nos "Próximos passos" do [`roadmap.md`](../roadmap.md).
 

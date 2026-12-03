@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import {
   useAccounts,
@@ -21,13 +22,21 @@ import styles from "./BillingPage.module.css";
 // O Financeiro: a lista das contas (uma linha por paciente, na ordem da API) e a conta do
 // paciente num modal. O paciente aberto fica na URL (?patientId=): o "Ver conta" do detalhe do
 // contrato abre o mesmo modal. Tudo é calculado pela API (ver "Payment" no domain-model)
+const INITIAL_STATE = {
+  search: "",
+  filter: "ALL",
+  chosenContractId: null,
+  isRegistering: false,
+  selectedPatientId: null,
+};
+
 export function BillingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState(INITIAL_STATE.search);
+  const [filter, setFilter] = useState(INITIAL_STATE.filter);
   // O contrato das abas Parcelas e Sessões (null = o primeiro não encerrado, o vigente)
-  const [chosenContractId, setChosenContractId] = useState(null);
-  const [isRegistering, setIsRegistering] = useState(false);
+  const [chosenContractId, setChosenContractId] = useState(INITIAL_STATE.chosenContractId);
+  const [isRegistering, setIsRegistering] = useState(INITIAL_STATE.isRegistering);
 
   const selectedPatientId = Number(searchParams.get("patientId")) || null;
   const accountsQuery = useAccounts();
@@ -71,6 +80,22 @@ export function BillingPage() {
   function handleDeactivatePayment(payment) {
     deactivatePayment.mutate(payment.id, { onError: (error) => showError(error.message) });
   }
+
+  function showState(state) {
+    setSearch(state.search);
+    setFilter(state.filter);
+    setChosenContractId(state.chosenContractId);
+    setIsRegistering(state.isRegistering);
+    if (state.selectedPatientId !== selectedPatientId) {
+      setSearchParams(state.selectedPatientId ? { patientId: String(state.selectedPatientId) } : {}, { replace: true });
+    }
+  }
+
+  useTourActions("billing", {
+    captureState: () => ({ search, filter, chosenContractId, isRegistering, selectedPatientId }),
+    restoreState: showState,
+    preparations: { cleanScreen: () => showState(INITIAL_STATE) },
+  });
 
   return (
     <div className={styles.page}>

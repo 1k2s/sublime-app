@@ -5,6 +5,7 @@ import { Badge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Modal } from "@/shared/components/Modal";
 import { PageLoader } from "@/shared/components/PageLoader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import { usePatients } from "@/domain/patient/api/usePatients";
 import { usePlans, usePricingGroups, useTechniques } from "@/domain/pricing/api/usePricing";
@@ -27,15 +28,24 @@ import { withPatientNames } from "../utils/contractPatients";
 import { filterContracts } from "../utils/filterContracts";
 import styles from "./ContractPage.module.css";
 
+const INITIAL_STATE = {
+  isCreating: false,
+  search: "",
+  status: "CURRENT",
+  selectedContractId: null,
+  amendingContractId: null,
+  review: null,
+};
+
 export function ContractPage() {
-  const [isCreating, setIsCreating] = useState(false);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("CURRENT");
-  const [selectedContractId, setSelectedContractId] = useState(null);
+  const [isCreating, setIsCreating] = useState(INITIAL_STATE.isCreating);
+  const [search, setSearch] = useState(INITIAL_STATE.search);
+  const [status, setStatus] = useState(INITIAL_STATE.status);
+  const [selectedContractId, setSelectedContractId] = useState(INITIAL_STATE.selectedContractId);
   // Aditivo: a versão sendo alterada (passo 1) e, na revisão (passo 2), o pedido montado e as
   // "Alterações". O formulário continua montado na revisão: o "Voltar" o encontra preenchido
-  const [amendingContractId, setAmendingContractId] = useState(null);
-  const [review, setReview] = useState(null);
+  const [amendingContractId, setAmendingContractId] = useState(INITIAL_STATE.amendingContractId);
+  const [review, setReview] = useState(INITIAL_STATE.review);
 
   const contractsQuery = useContracts();
   const patientsQuery = usePatients();
@@ -120,13 +130,41 @@ export function ContractPage() {
     );
   }
 
+  function showState(state) {
+    setIsCreating(state.isCreating);
+    setSearch(state.search);
+    setStatus(state.status);
+    setSelectedContractId(state.selectedContractId);
+    setAmendingContractId(state.amendingContractId);
+    setReview(state.review);
+  }
+
+  useTourActions("contracts", {
+    // Sem o applyApiErrors da revisão: ele é do formulário que o tour desmonta
+    captureState: () => ({
+      isCreating,
+      search,
+      status,
+      selectedContractId,
+      amendingContractId,
+      review: review && { request: review.request, changes: review.changes },
+    }),
+    restoreState: showState,
+    preparations: {
+      cleanScreen: () => showState(INITIAL_STATE),
+      openDetails: ({ contractId }) => showState({ ...INITIAL_STATE, selectedContractId: contractId }),
+      openForm: () => showState({ ...INITIAL_STATE, isCreating: true }),
+      openAmendment: ({ contractId }) => showState({ ...INITIAL_STATE, amendingContractId: contractId }),
+    },
+  });
+
   return (
     <div className={styles.page}>
       <PageHeader
         title="Contratos"
         description="Contratos dos pacientes: vigentes, vencidos, encerrados e cancelados."
         action={
-          <Button onClick={() => setIsCreating(true)}>
+          <Button onClick={() => setIsCreating(true)} data-tour="contract-new">
             <Plus size={18} /> Novo contrato
           </Button>
         }
@@ -143,7 +181,9 @@ export function ContractPage() {
         onViewDetails={(contract) => setSelectedContractId(contract.id)}
       />
 
+      {/* key: cada contrato abre na aba Contrato (o detalhe guarda a aba e a versão abertas) */}
       <ContractDetailsModal
+        key={selectedContractId ?? "closed"}
         contract={selectedContract}
         versions={versions}
         isVersionsLoading={versionsQuery.isLoading}
@@ -200,6 +240,7 @@ export function ContractPage() {
             <PageLoader variant="section" label="Carregando o contrato..." />
           ) : (
             <ContractForm
+              key={amendingContract.id}
               contract={amendingContract}
               sessionBalance={sessionBalanceQuery.data ?? []}
               plans={plansQuery.data}
