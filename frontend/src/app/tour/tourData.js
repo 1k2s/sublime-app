@@ -8,19 +8,34 @@ import { getContractPreview } from "@/domain/contract/api/contractApi";
 import { getTechniquePrices, listPlans, listTechniques } from "@/domain/pricing/api/pricingApi";
 
 // As chaves do TanStack Query que mostram estes dados: trocadas ao abrir e ao fechar o tour
-export const TOUR_QUERY_KEYS = ["patients", "providers", "consultations", "contracts", "billing"];
+export const TOUR_QUERY_KEYS = ["patients", "providers", "consultations", "contracts", "billing", "users"];
 
 // Os ids de exemplo começam aqui, longe dos do banco
 const FIRST_ID = 9001;
+const FIRST_USER_ID = FIRST_ID + 100;
 
 const PROVIDERS = ["Juliana Martins", "Rafael Souza", "Camila Nogueira"].map((name, index) => ({
   id: FIRST_ID + index,
-  userId: FIRST_ID + 100 + index,
+  userId: FIRST_USER_ID + index,
   name,
   commissionPercentage: 40,
   referralCommissionPercentage: 45,
   active: true,
 }));
+
+function toEmail(name) {
+  return `${name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/ /g, ".")}@exemplo.com`;
+}
+
+// Os usuários dos prestadores, nos ids que eles citam, e mais quatro: dois administradores, um usuário
+// que ainda não virou prestador (o cadastro de prestador o oferece) e um inativo
+const USERS = [
+  ...PROVIDERS.map(({ userId, name }) => ({ id: userId, email: toEmail(name), role: "PROVIDER", active: true })),
+  { email: "admin@exemplo.com", role: "ADMIN", active: true, defaultAdmin: true },
+  { email: "recepcao@exemplo.com", role: "ADMIN", active: true },
+  { email: toEmail("Bruno Lima"), role: "PROVIDER", active: true },
+  { email: toEmail("Paula Ramos"), role: "PROVIDER", active: false },
+].map((user, index) => ({ id: FIRST_USER_ID + index, defaultAdmin: false, ...user }));
 
 // [nome, CPF, nascimento, telefone, rua, número, prestador que trouxe (a posição), ativo]
 const PATIENTS = [
@@ -145,6 +160,8 @@ export const TOUR_CONTRACT_HOLDER = findPatient("Eduardo Prado");
 export const TOUR_CONTRACT_BENEFICIARY = findPatient("Fernanda Alves");
 export const TOUR_HISTORY_CONTRACT = { id: FIRST_ID + 1, patientName: "Ana Beatriz Rocha" };
 export const TOUR_AMENDED_CONTRACT = { id: FIRST_ID + 3, patientName: "Débora Lins" };
+// O usuário ainda sem prestador, que o cadastro de prestador oferece
+export const TOUR_FREE_USER = { email: toEmail("Bruno Lima"), name: "Bruno Lima" };
 
 const SERVICES = [RPG, PILATES, CHIROPRACTIC, MASSAGE];
 const SERVICES_PLAN = "Evolução";
@@ -367,8 +384,9 @@ function toEarnings(consultations) {
   };
 }
 
-// Devolve respond({ method, url, params, data }): { data } (os dados da rota, ou a Promise deles),
-// { refusal } (a mensagem) ou null, se a rota não é de exemplo
+// Devolve { respond, preparations }. respond({ method, url, params, data }): { data } (os dados da rota,
+// ou a Promise deles), { refusal } (a mensagem) ou null, se a rota não é de exemplo. preparations: as que
+// mudam os exemplos (ex: a liberação de retroativo), citadas no "prepare" do roteiro
 export function createTourData(now = new Date()) {
   const today = toIsoDate(now);
   const getCatalog = once(loadCatalog);
@@ -548,7 +566,7 @@ export function createTourData(now = new Date()) {
       payoutTotal,
       chargedAbsenceCount,
       chargedAbsencePayoutTotal,
-      retroactiveLaunchesRemaining: 0,
+      retroactiveLaunchesRemaining: getRetroactiveGrant(providerId)?.remaining ?? 0,
     };
   }
 
@@ -586,9 +604,48 @@ export function createTourData(now = new Date()) {
     ];
   }
 
+  // As liberações de retroativo de hoje, por prestador: nenhuma ao abrir. O "Liberar" é simulado aqui,
+  // só na tela; o roteiro também as define na preparação de um passo
+  const retroactiveGrants = new Map();
+
+  function hasRetroactiveLeft(grant) {
+    return Boolean(grant) && grant.usedCount < grant.allowedCount;
+  }
+
+  // RetroactiveGrantResponseDTO. Sem liberação com saldo hoje, a API responde 204: o front lê como null
+  function getRetroactiveGrant(providerId) {
+    const grant = retroactiveGrants.get(Number(providerId));
+    if (!hasRetroactiveLeft(grant)) return null;
+    return {
+      id: FIRST_ID,
+      providerId: Number(providerId),
+      grantedOn: today,
+      allowedCount: grant.allowedCount,
+      usedCount: grant.usedCount,
+      remaining: grant.allowedCount - grant.usedCount,
+      grantedByUserId: USERS.find(({ defaultAdmin }) => defaultAdmin).id,
+    };
+  }
+
+  // Liberar substitui a de hoje (ver "Liberação de lançamento retroativo" em Provider, no domain-model).
+  // allowedCount 0: sem liberação
+  function setRetroactiveGrant({ providerId, allowedCount = 0, usedCount = 0 }) {
+    if (allowedCount > 0) retroactiveGrants.set(Number(providerId), { allowedCount, usedCount });
+    else retroactiveGrants.delete(Number(providerId));
+  }
+
+  function grantRetroactiveLaunches(providerId, { allowedCount }) {
+    setRetroactiveGrant({ providerId, allowedCount: Number(allowedCount) });
+    return getRetroactiveGrant(providerId);
+  }
+
+  // O que o roteiro pode deixar pronto num passo (a "prepare"), além das telas
+  const preparations = { setRetroactiveGrant };
+
   const routes = {
     "/patients": () => PATIENTS,
     "/providers": () => PROVIDERS,
+    "/users": () => USERS,
     "/contracts": async () => (await getContracts()).map(({ contract }) => contract),
     "/billing/accounts": getAccounts,
     "/consultations": async (params) => [...(await filterConsultations(params))].reverse(),
@@ -604,9 +661,23 @@ export function createTourData(now = new Date()) {
 
   function respondToRead({ url, params }) {
     if (routes[url]) return { data: routes[url](params ?? {}) };
+    const [, grantProviderId] = url.match(/^\/providers\/(\d+)\/retroactive-grant$/) ?? [];
+    if (PROVIDERS.some(({ id }) => id === Number(grantProviderId))) {
+      return { data: getRetroactiveGrant(grantProviderId) };
+    }
     const [, versionsId] = url.match(/^\/contracts\/(\d+)\/versions$/) ?? [];
     const isExample = CONTRACTS.some(({ versions }) => versions.at(-1).id === Number(versionsId));
     return isExample ? { data: findContract(versionsId).then(({ versions }) => versions) } : null;
+  }
+
+  // A gravação que o roteiro demonstra, simulada só na tela: a liberação de retroativo de um prestador de
+  // exemplo. As outras seguem para a trava
+  function respondToWrite({ method, url, data }) {
+    const [, grantProviderId] = url.match(/^\/providers\/(\d+)\/retroactive-grant$/) ?? [];
+    if (method === "post" && PROVIDERS.some(({ id }) => id === Number(grantProviderId))) {
+      return { data: grantRetroactiveLaunches(grantProviderId, data ?? {}) };
+    }
+    return respondToPreview({ url, data });
   }
 
   function respondToPreview({ url, data }) {
@@ -617,5 +688,8 @@ export function createTourData(now = new Date()) {
     return { data: previewAmendment(amendedId, data ?? {}) };
   }
 
-  return (request) => (request.method === "get" ? respondToRead(request) : respondToPreview(request));
+  return {
+    respond: (request) => (request.method === "get" ? respondToRead(request) : respondToWrite(request)),
+    preparations,
+  };
 }

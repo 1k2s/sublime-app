@@ -45,15 +45,21 @@ function refusePersonalData({ method, url }) {
   return isPersonalData ? { refusal: NO_EXAMPLE_MESSAGE } : null;
 }
 
-// O override do apiClient com o tour aberto: a trava, os dados de exemplo e a recusa do que não tem exemplo
-function createRequestOverride() {
-  const respond = createTourData();
+// O override do apiClient com o tour aberto: os dados de exemplo (que também simulam, só na tela, as
+// gravações que o roteiro demonstra), a trava e a recusa do que não tem exemplo
+function createRequestOverride(respond) {
   return ({ method: requestMethod = "get", url = "", params, data }) => {
     const request = { method: requestMethod.toLowerCase(), url, params, data };
+    const example = respond(request);
+    if (example) return example;
     const refusal = refuseWrites(request);
-    if (refusal) return { refusal };
-    return respond(request) ?? refusePersonalData(request);
+    return refusal ? { refusal } : refusePersonalData(request);
   };
+}
+
+// A tela de um passo: a do capítulo ou, num passo que mostra o efeito em outra tela, a dele ({ id, route })
+function screenOf(chapter, step) {
+  return step.screen ?? { id: chapter.id, route: chapter.route };
 }
 
 const CLOSED_STATE = {
@@ -84,8 +90,8 @@ function toPreparations(prepare) {
   return [prepare ?? []].flat().map((item) => (typeof item === "string" ? { name: item } : item));
 }
 
-function findPreparation(chapterId, name) {
-  const owner = listChapterActions(chapterId).find(({ actions }) => actions.preparations?.[name]);
+function findPreparation(screenId, name) {
+  const owner = listChapterActions(screenId).find(({ actions }) => actions.preparations?.[name]);
   return owner?.actions.preparations[name] ?? null;
 }
 
@@ -94,8 +100,11 @@ export function createTourEngine() {
   let state = CLOSED_STATE;
   let navigate = () => {};
   let reloadData = () => {};
+  let refreshData = () => {};
+  // Os dados de exemplo do tour aberto (createTourData)
+  let exampleData = null;
   let activeRun = null;
-  // O estado da tela do capítulo aberto, de antes do tour mexer nela: { chapterId, saved: [{ id, value }] }
+  // O estado da tela aberta, de antes do tour mexer nela: { screenId, saved: [{ id, value }] }
   let snapshot = null;
   // A devolução do estado em andamento (o formulário espera a page montá-lo)
   let restoring = Promise.resolve();
@@ -128,19 +137,20 @@ export function createTourEngine() {
     },
   };
 
-  function captureChapter(chapterId) {
+  function captureScreen(screenId) {
     return {
-      chapterId,
-      saved: listChapterActions(chapterId)
+      screenId,
+      saved: listChapterActions(screenId)
         .filter(({ actions }) => actions.captureState)
         .map(({ id, actions }) => ({ id, value: actions.captureState() })),
     };
   }
 
-  // Na ordem do registro: a page e, depois de ela montar o formulário, o que estava digitado nele
-  async function restoreChapter({ saved }) {
+  // Na ordem do registro: a page e, depois de ela montar o formulário, o que estava digitado nele.
+  // onPageRestored: chamada quando a page já mostra o estado de antes (o formulário pode demorar)
+  async function restoreScreen({ saved }, onPageRestored) {
     const run = createRun({ isPaused: () => false });
-    for (const { id, value } of saved) {
+    for (const [index, { id, value }] of saved.entries()) {
       const actions = await run.poll({
         attempt: () => findTourActions(id),
         timeout: FORM_TIMEOUT_MS,
@@ -148,29 +158,46 @@ export function createTourEngine() {
       });
       actions.restoreState?.(value);
       await run.wait(SETTLE_MS);
+      if (index === 0) onPageRestored();
     }
+    if (saved.length === 0) onPageRestored();
   }
 
-  // Leva à tela do capítulo, espera ela montar e guarda o estado dela (uma vez)
-  async function enterChapter(chapter, run) {
-    if (!isOnRoute(chapter.route)) {
+  // A tela que o tour deixa no meio do caminho também volta ao estado de antes: o que ela guarda no
+  // navegador (ex: o prestador lembrado do Lançamento) não fica com o valor de um exemplo
+  function restoreLeavingScreen({ saved }) {
+    saved.forEach(({ id, value }) => findTourActions(id)?.restoreState?.(value));
+  }
+
+  // Leva à tela do passo, espera ela montar e guarda o estado dela (uma vez)
+  async function enterScreen(screen, run) {
+    if (!isOnRoute(screen.route)) {
+      if (snapshot) restoreLeavingScreen(snapshot);
       snapshot = null;
-      navigate(chapter.route);
+      navigate(screen.route);
     }
     await run.poll({
-      attempt: () => isOnRoute(chapter.route) && findTourActions(chapter.id),
+      attempt: () => isOnRoute(screen.route) && findTourActions(screen.id),
       timeout: PAGE_TIMEOUT_MS,
       onTimeout: () => {
-        throw new TourTargetError(chapter.route);
+        throw new TourTargetError(screen.route);
       },
     });
-    if (snapshot?.chapterId !== chapter.id) snapshot = captureChapter(chapter.id);
+    if (snapshot?.screenId !== screen.id) snapshot = captureScreen(screen.id);
   }
 
-  async function prepareScreen(chapter, step, run) {
+  // As preparações da tela e as dos exemplos (ex: a liberação de retroativo); depois destas, as telas
+  // buscam de novo, sem esvaziar o que mostram
+  async function prepareScreen(screen, step, run) {
     for (const { name, ...options } of toPreparations(step.prepare)) {
+      const examplePreparation = exampleData?.preparations[name];
+      if (examplePreparation) {
+        examplePreparation(options);
+        refreshData();
+        continue;
+      }
       const preparation = await run.poll({
-        attempt: () => findPreparation(chapter.id, name),
+        attempt: () => findPreparation(screen.id, name),
         timeout: FORM_TIMEOUT_MS,
         onTimeout: () => {
           throw new TourTargetError(`preparação ${name}`);
@@ -188,13 +215,14 @@ export function createTourEngine() {
     activeRun = run;
     const chapter = state.chapters[state.chapterIndex];
     const step = chapter.steps[state.stepIndex];
+    const screen = screenOf(chapter, step);
     update({ status: "running", highlights: step.target ? [step.target] : [] });
 
     try {
       await restoring;
       run.check();
-      await enterChapter(chapter, run);
-      await prepareScreen(chapter, step, run);
+      await enterScreen(screen, run);
+      await prepareScreen(screen, step, run);
       if (step.target) {
         const element = await waitForElement(run, step.target, { timeout: STEP_TARGET_TIMEOUT_MS });
         await scrollIfOutside(run, element);
@@ -237,9 +265,10 @@ export function createTourEngine() {
   function start(chapters, chapterIndex) {
     if (state.isActive || !chapters[chapterIndex]) return;
     // Antes de trocar os dados: o estado é o da tela com os dados de verdade
-    const chapter = chapters[chapterIndex];
-    snapshot = isOnRoute(chapter.route) && findTourActions(chapter.id) ? captureChapter(chapter.id) : null;
-    setRequestOverride(createRequestOverride());
+    const screen = screenOf(chapters[chapterIndex], chapters[chapterIndex].steps[0]);
+    snapshot = isOnRoute(screen.route) && findTourActions(screen.id) ? captureScreen(screen.id) : null;
+    exampleData = createTourData();
+    setRequestOverride(createRequestOverride(exampleData.respond));
     reloadData();
     update({
       ...CLOSED_STATE,
@@ -251,24 +280,38 @@ export function createTourEngine() {
     playStep();
   }
 
-  // Fecha em qualquer ponto: para a demonstração na hora e devolve a tela ao estado anterior
+  // Fecha em qualquer ponto: para a demonstração na hora e devolve a tela ao estado anterior. Os dados
+  // de exemplo saem só depois que a page voltou: antes, ela ainda pediria à API o que é de um exemplo
+  // (ex: o prestador de exemplo do Lançamento)
   function close() {
     if (!state.isActive) return;
     const closing = snapshot;
-    stop();
-    if (closing) restoring = restoreChapter(closing);
+    halt();
+    if (closing) restoring = restoreScreen(closing, releaseData);
+    else releaseData();
   }
 
   // Sem devolver o estado: a tela também está saindo (ex: logout)
   function stop() {
     if (!state.isActive) return;
+    halt();
+    releaseData();
+  }
+
+  function halt() {
     activeRun?.cancel();
     activeRun = null;
     snapshot = null;
     leaveHover();
+    update(CLOSED_STATE);
+  }
+
+  // Volta aos dados de verdade, a não ser que o tour já tenha sido aberto de novo
+  function releaseData() {
+    if (state.isActive) return;
+    exampleData = null;
     setRequestOverride(null);
     reloadData();
-    update(CLOSED_STATE);
   }
 
   return {
@@ -277,9 +320,10 @@ export function createTourEngine() {
       return () => listeners.delete(listener);
     },
     getState: () => state,
-    // navigate: a do React Router; reloadData: busca de novo o que o tour mostra com dados de exemplo
+    // navigate: a do React Router; reloadData: busca de novo o que o tour mostra com dados de exemplo,
+    // esvaziando (ao trocar os dados); refreshData: busca de novo mantendo o que está na tela
     connect(connections) {
-      ({ navigate, reloadData } = connections);
+      ({ navigate, reloadData, refreshData } = connections);
     },
     setSuspended(isSuspended) {
       if (state.isActive && state.isSuspended !== isSuspended) update({ isSuspended });

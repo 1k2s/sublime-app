@@ -21,14 +21,14 @@ Iniciada em 2026-11-30.
 ## 1. Status
 
 - **Branch:** `feat/tour-apresentacao`, a partir da `dev`. PR para a `dev`, com merge commit.
-- **Implementado:** as etapas 1 e 2 (o motor, os dados de exemplo e os capítulos Dashboard, Pacientes e
-  Lançamentos, com o Continuar entre eles) e, da etapa 3, Contratos (13 passos) e Financeiro (a lista e
-  os filtros). Conferidos por `npm run build`, `npm run lint` e testes no Edge em 1280, 1440 e 1920 px,
-  com o **backend real e o banco vazio**: os 33 passos concluem e só saem leituras e prévias. A
-  devolução do estado e a recusa dos dados reais foram conferidas com um contrato simulado no navegador.
+- **Implementado:** as etapas 1 a 3: o motor, os dados de exemplo, os oito capítulos (Dashboard,
+  Pacientes, Contratos, Financeiro, Preços, Lançamentos, Prestadores e Usuários, 48 passos, com o
+  Continuar entre eles) e o início pela URL. Conferidos por `npm run build`, `npm run lint` e testes no
+  Edge em 1280 e 1440 px, com o **backend real e o banco vazio**: os 48 passos concluem e só saem
+  leituras e prévias; o início pela URL (também passando pelo login), a devolução do estado em Usuários,
+  Preços, Prestadores e Lançamentos e a liberação de retroativo simulada foram conferidos no navegador.
   **Não testados** pelo time.
-- **Falta:** da etapa 3, Preços, Prestadores, Usuários e o início pela URL; as etapas 4 e 5. **Pausa para
-  o teste do time** em Contratos e Financeiro.
+- **Falta:** o teste do time (Contratos e Financeiro primeiro); as etapas 4 e 5.
 
 ## 2. Objetivo e escopo
 
@@ -48,6 +48,21 @@ na primeira visita, ensaio automático, controle de velocidade.
   no `apiClient` recusa toda requisição que não seja leitura ou prévia (contrato, aditivo e
   pagamento). Consequência aceita: quem apresenta também não salva até fechar o tour. A mensagem: "A
   apresentação está aberta: nada é gravado. Feche-a para salvar."
+- **A liberação de retroativo é simulada** (decidido em 2026-12-02): é o único botão de gravar que o tour
+  clica. A resposta vem dos dados de exemplo, e nada vai ao backend. O roteiro libera **1** lançamento
+  para a Juliana; no Lançamento **como ela o vê** ("Retroativo · 1" ativo), preenche um atendimento de
+  dois dias atrás e para com o cursor sobre "Lançar" (clicar abriria o aviso de sucesso por cima do
+  tour); de volta ao detalhe dela, a liberação já está usada: "Sem liberação de retroativo hoje". O app
+  não tem como desligar uma liberação: ela acaba quando a quantidade acaba (a regra do `domain-model`), e
+  é isso que o tour mostra. Quem apresenta é `ADMIN`, e para ele o retroativo está sempre ativo: daí a
+  visão do prestador. *Descartados:* o Lançamento do admin (o botão já estaria ativo sem a liberação),
+  um botão "Encerrar liberação" no app (funcionalidade nova), liberar 5 e mostrar o saldo (não desliga) e
+  simular também o lançamento (o aviso de sucesso fica por cima do tour).
+- **Um passo pode mostrar o efeito em outra tela** (`screen: { id, route }` no passo): o motor vai à tela
+  dele e usa as preparações dela, sem mudar de capítulo.
+- **Os exemplos também têm preparações** (ex: `setRetroactiveGrant`): cada passo do retroativo define a
+  liberação do momento dele (nenhuma, liberada ou usada), e funciona sozinho no Voltar e no Repetir.
+  Depois delas, as telas buscam de novo sem esvaziar o que mostram.
 - **Dados de exemplo só na tela** (decidido em 2026-11-30): com o tour aberto, o `apiClient` responde às
   leituras das listas com exemplos do front, no formato dos DTOs; o catálogo continua vindo da API. Nada é
   criado no banco, e os dados reais dos pacientes não aparecem na apresentação. Ao abrir e ao fechar, o
@@ -61,6 +76,11 @@ na primeira visita, ensaio automático, controle de velocidade.
 - **Leitura de pessoa sem exemplo é recusada** (2026-12-01): pacientes, contratos, contas, pagamentos,
   atendimentos, prestadores e usuários não vão à API com o tour aberto, para os dados reais não
   aparecerem. Ex: abrir uma conta no Financeiro mostra o erro de carregamento.
+- **Preços com o catálogo real** (2026-12-02): preço não é dado de pessoa; a tela de Preços mostra o
+  banco. Prestadores e Usuários usam exemplos (os usuários com e-mail `@exemplo.com`).
+- **Início pela URL** (2026-12-02): `#apresentacao` apresenta a tela do endereço (numa tela sem capítulo,
+  do início) e `?apresentacao=inicio` começa do início. O pedido é guardado até o tour montar, também
+  depois do login, e sai da URL: o F5 não reabre o tour.
 - **O aditivo é demonstrado num contrato só,** recente e sem nada pago: a prévia do aditivo exige um
   contrato do banco, e quem responde é a do cadastro, que não desconta o pago. Nos outros contratos, e na
   prorrogação, o pedido é recusado com mensagem, para não mostrar um número errado. O máximo de parcelas
@@ -73,7 +93,10 @@ na primeira visita, ensaio automático, controle de velocidade.
 - **Estado em duas camadas:** a page registra o estado dela, e um formulário longo registra o
   próprio (valores e etapa), com o prefixo do capítulo (ex: `patients.form`). A devolução segue a
   ordem page → formulário.
-- **Fechar deixa a pessoa na tela atual,** com o estado que a tela tinha quando o tour chegou nela.
+- **Fechar deixa a pessoa na tela atual,** com o estado que a tela tinha quando o tour chegou nela. Os
+  dados de exemplo saem só depois que a page volta (antes, ela pediria à API o que é de um exemplo). Uma
+  tela que o tour deixa no meio do caminho também volta ao estado de antes, ao sair: o que ela guarda no
+  navegador (ex: o prestador lembrado do Lançamento) não fica com o valor de um exemplo.
 - **Os alvos usam o que a tela já tem** (o `id` do campo, o papel acessível) e, sem isso, um
   `data-tour`; nunca classes de estilo. *Descartado:* repassar `data-tour` por todos os componentes
   de `shared/` (mexia em 13 arquivos só para marcar elementos).
@@ -100,9 +123,13 @@ Não se aplica.
 | `app/tour/tourData.js` | os dados de exemplo e as rotas que eles respondem |
 | `app/tour/positionBox.js` | a posição da caixa (função pura) |
 | `app/tour/tourScript.js` | o roteiro, só dados |
+| `app/tour/tourStartRequest.js` | o pedido de apresentação pela URL, guardado até o `Tour` montar |
+| `main.jsx` | lê o pedido da URL na carga e o tira do endereço pelo router |
 | `shared/http/apiClient.js` | `setRequestOverride`, que o motor usa para a trava e para os dados de exemplo (também assíncronos) |
 | `app/layout/AppLayout.jsx` | monta o `Tour` |
 | telas | o `useTourActions` na page e nos formulários longos |
+| `provider/components/RetroactiveGrantSection.jsx` | `data-tour`: o bloco não tem id nem papel acessível |
+| `consultation/pages/ConsultationPage.jsx` | a preparação `viewAsProvider`: a barra como um prestador de exemplo a vê (só com o tour aberto) |
 | `contract/pages/ContractPage.jsx` | o detalhe remonta a cada contrato (`key`): guardava a aba aberta |
 | `contract/components/ContractPlanPicker.jsx` | o modo Individual ou Familiar sai do plano escolhido, que o formulário pode trocar por fora |
 | `contract/hooks/useContractDraft.js`, `components/ContractResultBar.jsx` | `isUpdating` e `aria-busy`: o cursor espera a prévia |
@@ -111,17 +138,18 @@ Não se aplica.
 coordenadas; conferido na 6.1). O ponto da fatia sai do layout da série 1 (a 0 é o trilho), por API
 interna; sem ela, o cursor vai à linha da legenda. O `echarts/core` entra por `import()`.
 
-**Início pela URL (etapa 3):** o `HomeRedirect` e o login descartam a busca e o hash; o pedido é lido
-na carga do app, no `main.jsx`.
+**Início pela URL:** o `HomeRedirect` e o login descartam a busca e o hash; o pedido é lido na carga do
+app, no `main.jsx`. O `Tour` abre no ciclo seguinte ao montar: no StrictMode, a primeira montagem é
+desfeita antes da segunda.
 
 ## 6. Tarefas
 
 - [x] Etapa 1: motor, trava de gravação e Pacientes.
 - [x] Etapa 2: os dados de exemplo, Dashboard com o gráfico e Lançamentos.
-- [ ] Etapa 3: as demais telas, o Continuar, o início pela URL e a restauração de estado.
+- [x] Etapa 3: as demais telas, o Continuar, o início pela URL e a restauração de estado.
   - [x] Exemplos pelo catálogo e pela prévia; Contratos e Financeiro (2026-12-01).
-  - [ ] Teste do time em Contratos e Financeiro.
-  - [ ] Preços, Prestadores e Usuários; o início pela URL.
+  - [x] Preços, Prestadores e Usuários; o início pela URL (2026-12-02).
+- [ ] Teste do time (Contratos e Financeiro primeiro).
 - [ ] Etapa 4: controles (pausa, sumário, notas, barra de progresso, automático).
 - [ ] Etapa 5: ADR, documentação, lint, build e `check-docs`.
 
@@ -140,7 +168,7 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
 | 7 | Um alvo escondido (ex: a tabela, pelo DevTools) | aviso e "Pular"; o tour segue |
 | 8 | Sem internet, no passo do CEP | o endereço é digitado |
 | 9 | Movimento reduzido no sistema | sem animações; o tour conclui |
-| 10 | "Apresentar desde o início" e Continuar até Lançamentos | os 33 passos concluem, sem nenhuma gravação |
+| 10 | "Apresentar desde o início" e Continuar até Usuários | os 48 passos concluem, sem nenhuma gravação |
 | 11 | Fechar o tour no Dashboard com "Esta semana" e um prestador escolhidos antes | o filtro volta, com os dados de verdade |
 | 12 | F5 no meio de Lançamentos | o prestador lembrado é o de antes |
 | 13 | Contrato novo meio preenchido, com plano Familiar; Alt+P; Esc no meio | os campos e o plano voltam |
@@ -148,6 +176,14 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
 | 15 | No fim dos passos do contrato e do aditivo, clicar em "Criar contrato" e "Confirmar aditivo" | a trava recusa, e nada sai |
 | 16 | No Financeiro, abrir uma conta com o tour aberto | erro de carregamento, sem nenhuma requisição |
 | 17 | Conta aberta e busca no Financeiro; Alt+P; Esc | a conta, a URL e a busca voltam |
+| 18 | Abrir `/contracts#apresentacao` | o tour abre em Contratos, e o `#apresentacao` sai da URL |
+| 19 | Sem sessão, abrir `/pricing?apresentacao=inicio` e entrar | depois do login, o tour começa no Dashboard |
+| 20 | F5 depois do 18 | o tour não reabre |
+| 21 | Técnica filtrada e um preço aberto; Alt+P; Esc no reajuste | o filtro e o detalhe voltam, sem o formulário |
+| 22 | No fim de Prestadores e de Usuários, clicar em "Cadastrar prestador" e "Cadastrar usuário" | a trava recusa, e nada sai |
+| 23 | Passos "Lançar um dia que passou", "Na tela do prestador" e "A liberação acabou" | "restam 1 de 1"; no Lançamento sem o campo do prestador, "Retroativo · 1" e a barra preenchida com a data passada, o cursor sobre "Lançar" e nenhum aviso; no detalhe, "Sem liberação de retroativo hoje"; nada vai ao backend || 24 | Prestador lembrado no Lançamento; tour desde o Lançamento, Continuar até Prestadores; Esc | no Lançamento, o prestador lembrado é o de antes |
+| 25 | Esc em "Na tela do prestador" | a barra do admin volta, com o prestador lembrado, sem leitura do prestador de exemplo na API |
+| 26 | Em "A liberação acabou", Voltar | "Na tela do prestador" de novo com "Retroativo · 1" |
 
 ## 8. Pendências e pontos abertos
 
@@ -157,6 +193,12 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
   meio digitado no Financeiro se perde; depois de devolvida, a revisão do aditivo mostra o erro da API só
   na mensagem, sem marcar o campo; os atendimentos de exemplo não batem um a um com as sessões usadas
   nos contratos.
+- **Corrigido no tour** (2026-12-02): fechar o tour no Lançamento mandava à API duas leituras do prestador
+  de exemplo (404), e sair do Lançamento pelo Continuar deixava o prestador de exemplo lembrado no
+  navegador.
+- **Limites aceitos** (2026-12-02): um preço, prestador ou usuário meio digitado antes do tour se perde ao
+  fechar (formulários curtos, como o pagamento); o formulário "Novo preço / Reajustar" não é demonstrado
+  (o reajuste aparece pelo "Editar plano").
 - **Corrigido no app** (2026-12-01): no contrato, a duração escolhida antes da frequência mandava a prévia
   com a frequência vazia, e a API respondia 400. O item agora só entra na prévia completo.
 - **Corrigido no app** (2026-12-01): com o titular e o beneficiário escolhidos, os nomes ficavam cortados na

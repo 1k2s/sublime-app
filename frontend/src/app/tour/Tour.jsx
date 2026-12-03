@@ -10,6 +10,7 @@ import { TOUR_QUERY_KEYS } from "./tourData";
 import { createTourEngine } from "./tourEngine";
 import { TourLayer } from "./TourLayer";
 import { TOUR_SCRIPT } from "./tourScript";
+import { clearTourStartRequest, peekTourStartRequest } from "./tourStartRequest";
 import styles from "./Tour.module.css";
 
 const SHORTCUTS = {
@@ -112,6 +113,7 @@ export function Tour() {
     engine.connect({
       navigate,
       reloadData: () => TOUR_QUERY_KEYS.forEach((key) => queryClient.resetQueries({ queryKey: [key] })),
+      refreshData: () => TOUR_QUERY_KEYS.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] })),
     });
   }, [engine, navigate, queryClient]);
 
@@ -132,6 +134,19 @@ export function Tour() {
   const startBeginning = useCallback(() => engine.start(chapters, 0), [engine, chapters]);
 
   useTourKeyboard({ engine, isActive, onStart: startPage });
+
+  // O pedido pela URL (tourStartRequest): a tela do endereço ou, sem capítulo nela, o início. Abre no
+  // ciclo seguinte: no StrictMode, a primeira montagem é desfeita (o stop acima) antes da segunda
+  useEffect(() => {
+    const request = peekTourStartRequest();
+    if (!request || chapters.length === 0) return;
+    const timer = setTimeout(() => {
+      clearTourStartRequest();
+      const chapterIndex = chapters.findIndex((chapter) => chapter.route === request.route);
+      engine.start(chapters, request.fromBeginning || chapterIndex < 0 ? 0 : chapterIndex);
+    });
+    return () => clearTimeout(timer);
+  }, [engine, chapters]);
 
   if (isActive) return <TourLayer engine={engine} />;
   if (chapters.length === 0) return null;

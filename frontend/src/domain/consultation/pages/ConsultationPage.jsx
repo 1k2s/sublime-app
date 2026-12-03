@@ -28,10 +28,14 @@ import styles from "./ConsultationPage.module.css";
 
 export function ConsultationPage() {
   const { user } = useAuth();
-  const isAdmin = user?.role === ROLES.ADMIN.value;
-  const [providerId, setProviderId] = useLaunchProvider(isAdmin);
+  const isAdminUser = user?.role === ROLES.ADMIN.value;
+  // Só com o tour aberto: o id de um prestador de exemplo, e a barra aparece como ele a vê (o tour
+  // mostra o efeito da liberação de retroativo). Os dados continuam vindo da API (aqui, os exemplos)
+  const [providerView, setProviderView] = useState(null);
+  const isAdmin = isAdminUser && !providerView;
+  const [providerId, setProviderId] = useLaunchProvider(isAdminUser);
   // O ADMIN informa o prestador nas leituras; sem ele escolhido, elas esperam
-  const readingProviderId = isAdmin ? providerId || undefined : undefined;
+  const readingProviderId = providerView ?? (isAdmin ? providerId || undefined : undefined);
   const canRead = !isAdmin || Boolean(providerId);
 
   const summaryQuery = useDaySummary(readingProviderId, canRead);
@@ -77,14 +81,22 @@ export function ConsultationPage() {
   }
 
   useTourActions("consultations", {
-    captureState: () => ({ providerId, lastLaunched, draft: draft.capture() }),
+    captureState: () => ({ providerId, providerView, lastLaunched, draft: draft.capture() }),
     restoreState: (saved) => {
       setProviderId(saved.providerId);
+      setProviderView(saved.providerView);
       setLastLaunched(saved.lastLaunched);
       draft.restore(saved.draft);
     },
     preparations: {
-      cleanBar: ({ providerId: chosenProviderId = "" }) => handleProviderChange(chosenProviderId),
+      cleanBar: ({ providerId: chosenProviderId = "" }) => {
+        setProviderView(null);
+        handleProviderChange(chosenProviderId);
+      },
+      viewAsProvider: ({ providerId: viewedProviderId }) => {
+        handleProviderChange("");
+        setProviderView(String(viewedProviderId));
+      },
     },
   });
 

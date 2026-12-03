@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/shared/components/Button";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError } from "@/shared/utils/alert";
 import {
   useActivateUser,
@@ -17,13 +18,21 @@ import { UserDetailsModal } from "../components/UserDetailsModal";
 import { filterUsers } from "../filterUsers";
 import styles from "./UserPage.module.css";
 
+const INITIAL_STATE = {
+  search: "",
+  role: "ALL",
+  status: "ACTIVE",
+  selectedUserId: null,
+  form: null,
+};
+
 export function UserPage() {
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("ALL");
-  const [status, setStatus] = useState("ACTIVE");
-  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [search, setSearch] = useState(INITIAL_STATE.search);
+  const [role, setRole] = useState(INITIAL_STATE.role);
+  const [status, setStatus] = useState(INITIAL_STATE.status);
+  const [selectedUserId, setSelectedUserId] = useState(INITIAL_STATE.selectedUserId);
   // null = fechado; { user: null } = cadastro; { user } = edição
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(INITIAL_STATE.form);
 
   const { data: users = [], isLoading, isError } = useUsers();
   const createUserMutation = useCreateUser();
@@ -36,6 +45,22 @@ export function UserPage() {
   const selectedUser = users.find((user) => user.id === selectedUserId) ?? null;
   const isSubmitting = createUserMutation.isPending || updateUserMutation.isPending;
   const isTogglingStatus = deactivateUserMutation.isPending || activateUserMutation.isPending;
+
+  function showState(state) {
+    setSearch(state.search);
+    setRole(state.role);
+    setStatus(state.status);
+    setSelectedUserId(state.selectedUserId);
+    setForm(state.form);
+  }
+
+  useTourActions("users", {
+    captureState: () => ({ search, role, status, selectedUserId, form }),
+    restoreState: showState,
+    preparations: {
+      cleanScreen: () => showState(INITIAL_STATE),
+    },
+  });
 
   function openEdit(user) {
     setSelectedUserId(null);
@@ -70,7 +95,7 @@ export function UserPage() {
         title="Usuários"
         description="Gerencie os acessos ao sistema: e-mail, senha e perfil."
         action={
-          <Button onClick={() => setForm({ user: null })}>
+          <Button onClick={() => setForm({ user: null })} data-tour="user-new">
             <Plus size={18} /> Novo usuário
           </Button>
         }
