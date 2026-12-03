@@ -50,7 +50,7 @@ na primeira visita, ensaio automático, controle de velocidade.
   apresentação está aberta: nada é gravado. Feche-a para salvar."
 - **A liberação de retroativo é simulada** (decidido em 2026-12-02): é o único botão de gravar que o tour
   clica. A resposta vem dos dados de exemplo, e nada vai ao backend. O roteiro libera **1** lançamento
-  para a Juliana; no Lançamento **como ela o vê** ("Retroativo · 1" ativo), preenche um atendimento de
+  para a Bruna; no Lançamento **como ela o vê** ("Retroativo · 1" ativo), preenche um atendimento de
   dois dias atrás e para com o cursor sobre "Lançar" (clicar abriria o aviso de sucesso por cima do
   tour); de volta ao detalhe dela, a liberação já está usada: "Sem liberação de retroativo hoje". O app
   não tem como desligar uma liberação: ela acaba quando a quantidade acaba (a regra do `domain-model`), e
@@ -73,6 +73,12 @@ na primeira visita, ensaio automático, controle de velocidade.
   procurados pelo nome, e os valores dos contratos, da prévia do cadastro (`POST /contracts/preview`). As
   contas do Financeiro saem desses contratos, somadas no exemplo. Um contrato que saiu do catálogo some
   da lista. Os ids começam em 9001, longe dos do banco.
+- **As pessoas da demonstração ao vivo** (2026-12-02): os exemplos usam os nomes da massa de teste da
+  homologação, que a demonstração do TCC usa. A prestadora é a Bruna Tavares Moreira, e os lançamentos são
+  do Rafael Almeida Souza, que tem o mesmo contrato da massa: Evolução, RPG de 60 min, 3 parcelas com a 1ª
+  paga, 6 sessões feitas e sem indicação (repasse de 40%). O contrato com aditivo é o do Gustavo Martins
+  Teixeira. O saldo de sessões no Lançamento vem do contrato de exemplo do paciente. Os outros números
+  (atendimentos do dia, rendimentos) continuam sendo do exemplo.
 - **Leitura de pessoa sem exemplo é recusada** (2026-12-01): pacientes, contratos, contas, pagamentos,
   atendimentos, prestadores e usuários não vão à API com o tour aberto, para os dados reais não
   aparecerem. Ex: abrir uma conta no Financeiro mostra o erro de carregamento.

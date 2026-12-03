@@ -14,7 +14,9 @@ export const TOUR_QUERY_KEYS = ["patients", "providers", "consultations", "contr
 const FIRST_ID = 9001;
 const FIRST_USER_ID = FIRST_ID + 100;
 
-const PROVIDERS = ["Juliana Martins", "Rafael Souza", "Camila Nogueira"].map((name, index) => ({
+// As pessoas que a demonstração ao vivo usa (a prestadora Bruna, o Rafael e o Gustavo) estão aqui, com os
+// mesmos nomes da massa de teste da homologação: o tour e a demonstração contam a mesma história
+const PROVIDERS = ["Bruna Tavares Moreira", "Carlos Eduardo Nunes", "Camila Nogueira"].map((name, index) => ({
   id: FIRST_ID + index,
   userId: FIRST_USER_ID + index,
   name,
@@ -33,19 +35,20 @@ const USERS = [
   ...PROVIDERS.map(({ userId, name }) => ({ id: userId, email: toEmail(name), role: "PROVIDER", active: true })),
   { email: "admin@exemplo.com", role: "ADMIN", active: true, defaultAdmin: true },
   { email: "recepcao@exemplo.com", role: "ADMIN", active: true },
-  { email: toEmail("Bruno Lima"), role: "PROVIDER", active: true },
+  { email: toEmail("Henrique Lima"), role: "PROVIDER", active: true },
   { email: toEmail("Paula Ramos"), role: "PROVIDER", active: false },
 ].map((user, index) => ({ id: FIRST_USER_ID + index, defaultAdmin: false, ...user }));
 
 // [nome, CPF, nascimento, telefone, rua, número, prestador que trouxe (a posição), ativo]
 const PATIENTS = [
-  ["Ana Beatriz Rocha", "31844290715", "1988-07-04", "16996312210", "Rua Episcopal", "1820", null, true],
-  ["Carlos Menezes", "05277138940", "1975-11-19", "16988450172", "Rua Sete de Setembro", "742", null, true],
+  ["Ana Beatriz Rocha", "48033617291", "1983-12-30", "16987136620", "Rua Treze de Maio", "388", null, true],
   ["Débora Lins", "90711354608", "1996-02-23", "16991078834", "Avenida São Carlos", "2310", 0, true],
   ["Eduardo Prado", "64520098172", "1969-09-08", "16984205561", "Rua Conde do Pinhal", "915", null, true],
   ["Fernanda Alves", "21195863024", "1992-05-15", "16999501147", "Rua Dona Alexandrina", "1204", 1, true],
-  ["Gustavo Reis", "48033617291", "1983-12-30", "16987136620", "Rua Treze de Maio", "388", null, true],
+  ["Gustavo Martins Teixeira", "31844290715", "1987-10-16", "16996312210", "Rua Episcopal", "1820", null, true],
   ["Larissa Moura", "52607184933", "2001-01-18", "16992240617", "Rua Padre Teixeira", "630", null, false],
+  ["Lucas Menezes", "05277138940", "1975-11-19", "16988450172", "Rua Sete de Setembro", "742", null, true],
+  ["Rafael Almeida Souza", "71825340617", "1992-07-22", "16993458120", "Rua Marechal Deodoro", "1450", null, true],
 ].map(([name, cpf, birthDate, phone, street, numberHouse, providerIndex, active], index) => ({
   id: FIRST_ID + index,
   name,
@@ -74,7 +77,7 @@ const GROUP_PILATES = { technique: "Pilates em Grupo", groupPlan: "Trimestral", 
 // sempre de antes do primeiro pagamento: a prévia do cadastro não desconta o já pago
 const CONTRACTS = [
   {
-    patient: "Ana Beatriz Rocha",
+    patient: "Gustavo Martins Teixeira",
     plan: "Evolução",
     startDaysAgo: 28,
     firstDueInDays: -5,
@@ -87,7 +90,7 @@ const CONTRACTS = [
     usedSessions: [4, 2],
   },
   {
-    patient: "Carlos Menezes",
+    patient: "Lucas Menezes",
     plan: "Transformação",
     startDaysAgo: 50,
     paymentMethod: "CREDIT_CARD",
@@ -107,7 +110,7 @@ const CONTRACTS = [
   },
   {
     patient: "Fernanda Alves",
-    beneficiary: "Gustavo Reis",
+    beneficiary: "Ana Beatriz Rocha",
     plan: "Evolução Familiar",
     startDaysAgo: 70,
     paymentMethod: "DEBIT_CARD",
@@ -116,7 +119,7 @@ const CONTRACTS = [
     usedSessions: [11],
   },
   {
-    patient: "Gustavo Reis",
+    patient: "Ana Beatriz Rocha",
     plan: "Trimestral",
     startDaysAgo: 40,
     paymentMethod: "PIX",
@@ -134,7 +137,7 @@ const CONTRACTS = [
     usedSessions: [10],
   },
   {
-    patient: "Carlos Menezes",
+    patient: "Lucas Menezes",
     plan: "Essencial",
     startDaysAgo: 120,
     paymentMethod: "PIX",
@@ -152,16 +155,28 @@ const CONTRACTS = [
     paidInstallments: 0,
     usedSessions: [0],
   },
+  // O da demonstração ao vivo: 12 sessões, 3 parcelas, a 1ª paga e 6 sessões feitas (devendo)
+  {
+    patient: "Rafael Almeida Souza",
+    plan: "Evolução",
+    startDaysAgo: 20,
+    paymentMethod: "PIX",
+    versions: [{ id: FIRST_ID + 9, createdDaysAgo: 20, installments: 3, items: [RPG] }],
+    paidInstallments: 1,
+    usedSessions: [6],
+  },
 ];
 
 // O que o roteiro cita
 export const TOUR_PROVIDER = PROVIDERS[0];
 export const TOUR_CONTRACT_HOLDER = findPatient("Eduardo Prado");
 export const TOUR_CONTRACT_BENEFICIARY = findPatient("Fernanda Alves");
-export const TOUR_HISTORY_CONTRACT = { id: FIRST_ID + 1, patientName: "Ana Beatriz Rocha" };
+export const TOUR_HISTORY_CONTRACT = { id: FIRST_ID + 1, patientName: "Gustavo Martins Teixeira" };
 export const TOUR_AMENDED_CONTRACT = { id: FIRST_ID + 3, patientName: "Débora Lins" };
+// O paciente dos lançamentos, o mesmo da demonstração ao vivo
+export const TOUR_LAUNCH_PATIENT = findPatient("Rafael Almeida Souza");
 // O usuário ainda sem prestador, que o cadastro de prestador oferece
-export const TOUR_FREE_USER = { email: toEmail("Bruno Lima"), name: "Bruno Lima" };
+export const TOUR_FREE_USER = { email: toEmail("Henrique Lima"), name: "Henrique Lima" };
 
 const SERVICES = [RPG, PILATES, CHIROPRACTIC, MASSAGE];
 const SERVICES_PLAN = "Evolução";
@@ -169,6 +184,7 @@ const SERVICES_PLAN = "Evolução";
 const HISTORY_DAYS = 35;
 const CONSULTATIONS_PER_DAY = 5;
 const CONSULTATIONS_TODAY = 8;
+const LOW_REMAINING_SESSIONS = 2;
 
 const NO_EXTENSION_MESSAGE = "Na apresentação, a prorrogação não é calculada.";
 const AMENDMENT_MESSAGE = `Na apresentação, o aditivo é demonstrado no contrato de ${TOUR_AMENDED_CONTRACT.patientName}.`;
@@ -585,7 +601,21 @@ export function createTourData(now = new Date()) {
     }));
   }
 
-  function getLaunchOptions({ patientId } = {}) {
+  // O saldo do item da técnica no contrato de exemplo vigente do paciente; sem um, um saldo baixo, que
+  // mostra o aviso de saldo
+  async function getRemainingSessions(patientId, techniqueId) {
+    const found = (await getContracts().catch(() => [])).find(
+      ({ contract }) =>
+        contract.active &&
+        [contract.patientId, contract.beneficiaryId].includes(Number(patientId)) &&
+        contract.items.some((item) => item.techniqueId === Number(techniqueId)),
+    );
+    if (!found) return LOW_REMAINING_SESSIONS;
+    const index = found.contract.items.findIndex((item) => item.techniqueId === Number(techniqueId));
+    return found.contract.items[index].sessionCount - found.usedSessions[index];
+  }
+
+  async function getLaunchOptions({ patientId, techniqueId } = {}) {
     const patient = PATIENTS.find(({ id }) => String(id) === String(patientId));
     return [
       {
@@ -595,7 +625,7 @@ export function createTourData(now = new Date()) {
         patientIsHolder: true,
         planName: SERVICES_PLAN,
         pricingSource: "CONTRACT_ITEM",
-        remainingSessions: 2,
+        remainingSessions: await getRemainingSessions(patientId, techniqueId),
         durationOptions: [30, 60],
         anyDurationAllowed: false,
         suggestedDurationMinutes: null,

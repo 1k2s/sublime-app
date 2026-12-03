@@ -15,6 +15,7 @@ import {
   TOUR_CONTRACT_HOLDER,
   TOUR_FREE_USER,
   TOUR_HISTORY_CONTRACT,
+  TOUR_LAUNCH_PATIENT,
   TOUR_PROVIDER,
 } from "./tourData";
 
@@ -69,7 +70,7 @@ const GRANTED = { ...NO_GRANT, allowedCount: RETROACTIVE_COUNT };
 const GRANT_USED = { ...GRANTED, usedCount: RETROACTIVE_COUNT };
 const OPEN_PROVIDER = { name: "openDetails", providerId: TOUR_PROVIDER.id };
 // O lançamento na visão do prestador
-const RETROACTIVE_LAUNCH = { patient: "Débora Lins", technique: "RPG", duration: "60 min", status: "Atendido" };
+const RETROACTIVE_LAUNCH = { patient: TOUR_LAUNCH_PATIENT.name, technique: "RPG", duration: "60 min", status: "Atendido" };
 
 const USER_NEW = '[data-tour="user-new"]';
 const USER_FORM = `${MODAL}[aria-label="Novo usuário"]`;
@@ -163,7 +164,7 @@ const dashboard = {
       placement: "left",
       prepare: { name: "showTab", tab: "summary" },
       demo: [
-        { action: "clickText", target: `${PROVIDER_EARNINGS} button`, text: "Juliana Martins" },
+        { action: "clickText", target: `${PROVIDER_EARNINGS} button`, text: TOUR_PROVIDER.name },
         { action: "highlight", target: EARNINGS },
         { action: "wait", ms: 1400 },
         { action: "clickText", target: `${PROVIDER_EARNINGS} button`, text: "Todos" },
@@ -709,7 +710,7 @@ const providers = {
         { action: "wait", ms: 1500 },
         { action: "clickText", target: `${LAUNCH_BAR} button`, text: "Retroativo" },
         { action: "fillDate", target: "#launch-date", value: RETROACTIVE_DATE },
-        { action: "type", target: "#launch-patient", text: "debora" },
+        { action: "type", target: "#launch-patient", text: "rafael" },
         { action: "clickText", target: LAUNCH_OPTION, text: RETROACTIVE_LAUNCH.patient },
         { action: "type", target: "#launch-technique", text: "rpg" },
         { action: "clickText", target: LAUNCH_OPTION, text: RETROACTIVE_LAUNCH.technique },
@@ -845,10 +846,10 @@ const consultations = {
       placement: "bottom",
       prepare: "cleanBar",
       demo: [
-        { action: "type", target: "#launch-provider", text: "juliana" },
-        { action: "clickText", target: LAUNCH_OPTION, text: "Juliana Martins" },
-        { action: "type", target: "#launch-patient", text: "debora" },
-        { action: "clickText", target: LAUNCH_OPTION, text: "Débora Lins" },
+        { action: "type", target: "#launch-provider", text: "bruna" },
+        { action: "clickText", target: LAUNCH_OPTION, text: TOUR_PROVIDER.name },
+        { action: "type", target: "#launch-patient", text: "rafael" },
+        { action: "clickText", target: LAUNCH_OPTION, text: TOUR_LAUNCH_PATIENT.name },
         { action: "type", target: "#launch-technique", text: "rpg" },
         { action: "clickText", target: LAUNCH_OPTION, text: "RPG" },
         { action: "click", target: "#launch-duration" },
