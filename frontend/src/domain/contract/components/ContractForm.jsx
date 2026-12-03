@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/Button";
 import { FormField } from "@/shared/components/FormField";
 import { PageLoader } from "@/shared/components/PageLoader";
 import { applyApiFieldErrors } from "@/shared/http/apiFieldErrors";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { formatDate } from "@/shared/utils/date";
 import { listAmendmentChanges } from "../display/amendmentChanges";
 import { useContractDraft } from "../hooks/useContractDraft";
@@ -87,12 +88,12 @@ export function ContractForm({
     setValue,
     setError,
     handleSubmit,
+    getValues,
+    reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(contractSchema),
-    defaultValues: isAmendment
-      ? toAmendmentFormValues(contract, plans.find((plan) => plan.id === contract.planId)?.type)
-      : DEFAULT_VALUES,
+    defaultValues: isAmendment ? toInitialAmendment() : DEFAULT_VALUES,
   });
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
@@ -114,6 +115,48 @@ export function ContractForm({
       })
     : null;
   const balanceByGroupId = new Map(sessionBalance.map((balance) => [balance.pricingGroupId, balance]));
+
+  function toInitialAmendment() {
+    return toAmendmentFormValues(contract, plans.find((plan) => plan.id === contract.planId)?.type);
+  }
+
+  // Os itens do roteiro do tour, pela técnica (nome) e, no formulário, pelo id dela
+  function toTourItems(tourItems = []) {
+    return tourItems.map(({ techniqueName, ...item }) => {
+      const technique = techniques.find(({ name, active }) => active && name === techniqueName);
+      const group = pricingGroups.find(({ id }) => id === technique?.pricingGroupId);
+      return {
+        ...EMPTY_ITEM,
+        ...item,
+        techniqueId: technique ? String(technique.id) : "",
+        pricingModel: group?.pricingModel ?? "",
+      };
+    });
+  }
+
+  // Cadastro: os valores do começo, com os do roteiro. Aditivo: a versão atual, com itens a mais
+  function fillForTour({ planName, items: tourItems, addedItems, ...values }) {
+    if (isAmendment) {
+      const initial = toInitialAmendment();
+      reset({ ...initial, ...values, items: [...initial.items, ...toTourItems(addedItems)] });
+      return;
+    }
+    const plan = plans.find(({ name, active }) => active && name === planName);
+    reset({
+      ...DEFAULT_VALUES,
+      ...values,
+      ...(plan && { planId: String(plan.id), planType: plan.type }),
+      items: tourItems ? toTourItems(tourItems) : [EMPTY_ITEM],
+    });
+  }
+
+  const isCatalogReady = plans.length > 0 && techniques.length > 0 && pricingGroups.length > 0;
+  useTourActions("contracts.form", {
+    // Uma cópia: o getValues devolve os itens que o formulário continua alterando
+    captureState: () => structuredClone(getValues()),
+    restoreState: (values) => reset(values),
+    preparations: isCatalogReady ? { fillForm: fillForTour } : {},
+  });
 
   // Erro da API: a page chama no onError, para cada erro por campo aparecer no seu campo
   function applyApiErrors(error) {

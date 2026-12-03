@@ -10,6 +10,18 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
+let requestOverride = null;
+
+// Registrado pelo tour de apresentação, que nunca grava e mostra dados de exemplo:
+// override({ method, url, params, data }) devolve { refusal } (a mensagem da recusa), { data } (a resposta,
+// ou a Promise dela, sem sair do navegador) ou null, e a requisição segue normal. null remove o override
+export function setRequestOverride(override) {
+  requestOverride = override;
+}
+
+// Requisição recusada antes de sair do navegador: a mensagem é do override, não da API
+class BlockedRequestError extends Error {}
+
 // Sem a VITE_API_URL, o Axios chamaria o próprio Vite, que responde 200 com o index.html:
 // a tela quebraria sem dizer o motivo. Falha logo, com a causa
 function requireApiUrl() {
@@ -29,6 +41,12 @@ export const apiClient = axios.create({
 
 //Incluindo o TOKEN a cada requisição
 apiClient.interceptors.request.use((config) => {
+  const { method, url, params, data } = config;
+  const override = requestOverride?.({ method, url, params, data });
+  if (override?.refusal) throw new BlockedRequestError(override.refusal);
+  if (override) {
+    config.adapter = async () => ({ data: await override.data, status: 200, statusText: "OK", headers: {}, config });
+  }
   const token = localStorage.getItem(AUTH_TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -40,6 +58,7 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error instanceof BlockedRequestError) return Promise.reject(error);
     if (error.response?.status === 401) {
       localStorage.removeItem(AUTH_TOKEN_KEY);
       unauthorizedHandler?.();

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
+import { Tour } from "@/app/tour/Tour";
 import { AppSidebar } from "./AppSidebar";
 import { BackgroundShapes } from "./BackgroundShapes";
 import styles from "./AppLayout.module.css";
@@ -21,6 +22,7 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+      <Tour />
     </div>
   );
 }

@@ -98,10 +98,13 @@ export function useContractDraft({ control, plans, techniques, pricingGroups, am
   // backend: os itens com linha, no formato do cadastro, e as parcelas escolhidas (vazio = o
   // máximo; acima do máximo, a prévia aplica o máximo). No aditivo, a prévia do aditivo (o fim sai
   // da versão atual e da prorrogação, não do início). As duas são chamadas (hooks não podem ser
-  // condicionais); só a do modo em uso busca
-  const resolvedItems = items.flatMap((item, index) =>
-    resolutions[index].line ? [toItemRequest(item, resolutions[index].line)] : [],
-  );
+  // condicionais); só a do modo em uso busca. O item por duração espera a frequência: sem ela, a API
+  // recusa a prévia inteira
+  const resolvedItems = items.flatMap((item, index) => {
+    const { line } = resolutions[index];
+    const isComplete = line && (item.pricingModel !== "DURATION_BASED" || item.frequency);
+    return isComplete ? [toItemRequest(item, line)] : [];
+  });
   const installments = Number(values.installments) || null;
   const firstDueDate = values.firstDueDate || null;
   const creationPreviewQuery = useContractPreview(
@@ -127,6 +130,8 @@ export function useContractDraft({ control, plans, techniques, pricingGroups, am
   const preview = {
     isEnabled: Boolean(amendedContract) || Boolean(values.planId && values.startDate),
     isLoading: previewQuery.isLoading,
+    // ainda muda: a prévia recalcula ou o preço de um item está chegando
+    isUpdating: previewQuery.isFetching || pricesQueries.some((query) => query.isLoading),
     isError: previewQuery.isError,
     error: previewQuery.error,
     data: previewQuery.data,
