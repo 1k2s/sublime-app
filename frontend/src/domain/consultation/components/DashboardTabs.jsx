@@ -5,7 +5,8 @@
 // rolagem fica dentro do painel (ex: a tabela do Resumo rola por dentro).
 // Cada painel é montado na primeira visita e continua montado depois (o Panorama, com o
 // ECharts, não paga o custo antes de ser aberto nem recria o gráfico a cada troca). O painel
-// fora da tela fica inert (sem foco pelo teclado nem leitor de tela)
+// fora da tela fica inert (sem foco pelo teclado nem leitor de tela).
+// Com uma aba só (ex: o PROVIDER), a barra de abas não aparece: fica o conteúdo, no mesmo painel
 import { useRef, useState } from "react";
 import styles from "./DashboardTabs.module.css";
 
@@ -18,6 +19,7 @@ export function DashboardTabs({ tabs, activeTab, onChange, toolbar, idPrefix = "
     0,
     tabs.findIndex((tab) => tab.value === activeTab)
   );
+  const hasTabBar = tabs.length > 1;
 
   function select(value) {
     setVisited((current) => (current.has(value) ? current : new Set(current).add(value)));
@@ -45,32 +47,34 @@ export function DashboardTabs({ tabs, activeTab, onChange, toolbar, idPrefix = "
       className={[styles.tabs, className].filter(Boolean).join(" ")}
       style={{ "--tab-count": tabs.length, "--tab-index": activeIndex }}
     >
-      <div className={styles.tablist} role="tablist" aria-label="Visões do dashboard" onKeyDown={handleKeyDown}>
-        {tabs.map((tab) => {
-          const isActive = tab.value === activeTab;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.value}
-              ref={(element) => {
-                tabRefs.current[tab.value] = element;
-              }}
-              id={`${idPrefix}-${tab.value}`}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`${idPrefix}-${tab.value}-panel`}
-              tabIndex={isActive ? 0 : -1}
-              className={[styles.tab, isActive && styles.active].filter(Boolean).join(" ")}
-              onClick={() => select(tab.value)}
-            >
-              {Icon && <Icon className={styles.icon} />}
-              {tab.label}
-            </button>
-          );
-        })}
-        <span className={styles.indicator} aria-hidden="true" />
-      </div>
+      {hasTabBar && (
+        <div className={styles.tablist} role="tablist" aria-label="Visões do dashboard" onKeyDown={handleKeyDown}>
+          {tabs.map((tab) => {
+            const isActive = tab.value === activeTab;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.value}
+                ref={(element) => {
+                  tabRefs.current[tab.value] = element;
+                }}
+                id={`${idPrefix}-${tab.value}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`${idPrefix}-${tab.value}-panel`}
+                tabIndex={isActive ? 0 : -1}
+                className={[styles.tab, isActive && styles.active].filter(Boolean).join(" ")}
+                onClick={() => select(tab.value)}
+              >
+                {Icon && <Icon className={styles.icon} />}
+                {tab.label}
+              </button>
+            );
+          })}
+          <span className={styles.indicator} aria-hidden="true" />
+        </div>
+      )}
 
       {toolbar}
 
@@ -82,8 +86,8 @@ export function DashboardTabs({ tabs, activeTab, onChange, toolbar, idPrefix = "
               <div
                 key={tab.value}
                 id={`${idPrefix}-${tab.value}-panel`}
-                role="tabpanel"
-                aria-labelledby={`${idPrefix}-${tab.value}`}
+                role={hasTabBar ? "tabpanel" : undefined}
+                aria-labelledby={hasTabBar ? `${idPrefix}-${tab.value}` : undefined}
                 inert={!isActive}
                 className={styles.panel}
               >

@@ -3,7 +3,8 @@
 export const CONSULTATION_STATUS_OPTIONS = [
   { value: "ATTENDED", label: "Atendido" },
   { value: "NO_SHOW", label: "Faltou" },
-  { value: "CANCELED_LATE", label: "Desmarcou < 6h" },
+  // Menos de 6h antes; a desmarcação no prazo não é lançada (não é cobrada)
+  { value: "CANCELED_LATE", label: "Desmarcou fora do prazo" },
 ];
 
 export const DEFAULT_CONSULTATION_STATUS = "ATTENDED";

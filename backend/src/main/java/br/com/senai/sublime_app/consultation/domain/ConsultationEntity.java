@@ -46,6 +46,11 @@ import lombok.NoArgsConstructor;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class ConsultationEntity {
 
+    // A aula do Pilates em Grupo (o único grupo por frequência; o Pilates individual e o em Dupla
+    // são por duração) dura sempre 60 min: a duração não muda o preço, só registra a aula. Uma
+    // aula de outra duração seria uma regra nova da clínica
+    public static final int GROUP_CLASS_DURATION_MINUTES = 60;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @EqualsAndHashCode.Include
@@ -77,7 +82,7 @@ public class ConsultationEntity {
     @JoinColumn(name = "technique_id", nullable = false)
     private TechniqueEntity technique;
 
-    // Obrigatório em todos os grupos; no Pilates em Grupo só registra a duração da aula
+    // Obrigatório em todos os grupos; no Pilates em Grupo é sempre a da aula (60 min)
     @Column(name = "duration_minutes", nullable = false)
     private int durationMinutes;
 
@@ -253,8 +258,8 @@ public class ConsultationEntity {
 
     // Exatamente uma linha (exclusive arc), do grupo da técnica atendida. Na linha por
     // duração, a duração é a do atendimento (a travada só vale na mesma duração; nas
-    // outras, entra a linha atual na duração do atendimento). Compara ids: relação
-    // LAZY pode vir como proxy do Hibernate.
+    // outras, entra a linha atual na duração do atendimento); na por frequência (o Pilates
+    // em Grupo), a da aula. Compara ids: relação LAZY pode vir como proxy do Hibernate.
     private static void validatePrice(TechniqueEntity technique, int durationMinutes,
             SessionDurationPriceEntity durationPrice, SessionFrequencyPriceEntity frequencyPrice) {
         if ((durationPrice == null) == (frequencyPrice == null)) {
@@ -266,6 +271,11 @@ public class ConsultationEntity {
         }
         if (durationPrice != null && durationPrice.getDurationMinutes() != durationMinutes) {
             throw new BusinessRuleException("A duração do preço não corresponde à duração do atendimento.");
+        }
+        // Só o grupo por frequência (o "Em Grupo"); o Pilates individual e o em Dupla são por duração
+        if (frequencyPrice != null && durationMinutes != GROUP_CLASS_DURATION_MINUTES) {
+            throw new BusinessRuleException("A aula de " + technique.getName() + " dura "
+                    + GROUP_CLASS_DURATION_MINUTES + " minutos.");
         }
     }
 

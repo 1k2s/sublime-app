@@ -68,7 +68,7 @@
 .viewport {
   flex: 1 1 auto;
   min-height: 0;
-  margin: -8px;
+  margin: -12px;
   overflow: hidden;
 }
 
@@ -87,7 +87,7 @@
   flex: 0 0 100%;
   min-width: 0;
   height: 100%;
-  padding: 8px;
+  padding: 12px;
   overflow-y: auto;
 }
 

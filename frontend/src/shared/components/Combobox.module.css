@@ -11,6 +11,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
+  box-shadow: var(--shadow-control);
   color: var(--color-text);
   font: inherit;
   font-size: 14px;
@@ -23,7 +24,7 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
+  box-shadow: 0 0 0 3px var(--color-primary-soft), var(--shadow-control);
 }
 
 .input:disabled {

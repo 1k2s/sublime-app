@@ -1,4 +1,4 @@
-// Barra do período do dashboard: Hoje, Esta semana, Este mês e Personalizado num controle
+// Barra do período do dashboard: Hoje, Esta semana, Este mês, Mês passado e Personalizado num controle
 // segmentado e, ao lado, o intervalo do período como o backend devolveu. No Personalizado, as
 // duas datas entram no lugar do intervalo. Os valores ficam nos cartões, não nos botões
 import { Input } from "@/shared/components/Input";
@@ -10,6 +10,7 @@ const PERIOD_OPTIONS = [
   { value: "today", label: "Hoje" },
   { value: "week", label: "Esta semana" },
   { value: "month", label: "Este mês" },
+  { value: "lastMonth", label: "Mês passado" },
   { value: CUSTOM_PERIOD, label: "Personalizado" },
 ];
 

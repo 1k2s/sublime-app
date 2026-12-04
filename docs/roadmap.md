@@ -229,7 +229,14 @@ Frontend: ver a seção [Frontend](#frontend).
     parcelas passam a ser gravadas como cobranças (`Charge`, com o id externo e o status) e o
     pagamento ganha `source` e `externalId`. Com ele entra o boleto. Não antecipar: a `Charge` só
     faz sentido com o gateway;
-  - **juros e multa por atraso**, **recibo e nota**.
+  - **juros e multa por atraso**, **recibo e nota**;
+  - **os atendimentos avulsos na aba Sessões** (notado no teste pela tela, 2026-12-01): a aba
+    Sessões da conta lista só as sessões de um contrato (a numeração "5ª de 6"); o avulso entra só
+    como um cartão no Resumo, com o total e o saldo, e os atendimentos dele não aparecem em lugar
+    nenhum da conta (ex: a Larissa da massa, com um avulso antes do contrato; o paciente só com
+    avulso vê "Sem contrato"). Proposta: uma pílula "Avulso" ao lado das dos contratos, com os
+    atendimentos (data, técnica, status, prestador e valor), sem numeração; os dados de um endpoint
+    das sessões do avulso, no padrão do de contrato (o front não filtra a listagem).
 - **O registro das requisições nos ambientes no ar** (notado na homologação, 2026-12-01): hoje
   nem o Caddy nem o backend registram as requisições (o backend loga a subida e os erros; o SQL
   de cada consulta está desligado). A instrução `log` no `frontend/Caddyfile` grava uma linha por
@@ -247,6 +254,18 @@ Frontend: ver a seção [Frontend](#frontend).
   ([ADR 0046](adr/0046-pagamento-bruto-liquido-e-cartao-parcelado.md)), e sai do faturamento.
   *Em aberto:* um registro próprio (com a FK do contrato de origem, como a `BalanceTransfer`) ou
   um pagamento de ajuste.
+- **O avulso convertido numa sessão do contrato** (levantado no teste pela tela, 2026-12-01): o
+  paciente faz um avulso e depois fecha o contrato, e a clínica quer que aquele atendimento passe a
+  contar como uma sessão do contrato, no valor dele. Mexe em valores já fechados; decidir com a
+  clínica antes da spec:
+  - **o preço:** o avulso foi cobrado a R$ 220,00 e a sessão do contrato vale R$ 167,00 (RPG 60
+    min): a diferença vira crédito do paciente? E o contrato perde uma sessão do saldo?
+  - **o repasse:** o prestador recebeu sobre o valor do avulso; mudar o repasse depois de lançado
+    contraria "o lançamento nunca é editado" (ver "Rendimento" em `Consultation`, no
+    [`domain-model.md`](domain-model.md)). Uma saída é inativar o avulso e lançar de novo no
+    contrato, com a data original (o retroativo do admin), com o pagamento do avulso aplicado ao
+    contrato;
+  - **o limite:** só o avulso de antes do contrato? Até quantos dias antes do início?
 - **Pagamento do repasse ao prestador:** **fora do sistema** (decidido em 2026-11-27). Os
   atendimentos e o repasse ficam no sistema só para registro e consulta: a clínica os usa para
   controlar e pagar os prestadores, e o prestador, para acompanhar o que recebe; o comprovante do
@@ -344,13 +363,16 @@ Checklist da Fase 1 no front (herdado do guia original):
 ### Pendências
 
 - **Dashboard: teste manual pela tela** (2026-11-26; a feature foi concluída por build, lint e
-  testes do backend). Com os dois perfis e um banco com vários prestadores, retroativos e um
-  lançamento desfeito: os números e a lista do `PROVIDER` (só os dele) e do `ADMIN` (todos e
-  cada prestador pela lista ao lado, que rola com muitos prestadores e tem um ativo zerado); os
-  quatro períodos e o Personalizado com a data inicial depois da final (a mensagem do backend);
-  o retroativo (as duas datas diferentes) e o desfeito ("Desfeito", repasse riscado, fora do
-  total) na lista; o filtro de status; a tabela rolando por dentro com o cabeçalho fixo; o slide
-  entre as abas e pelo teclado; o anel (entrada, hover na fatia e na legenda, troca de período,
+  testes do backend; revisto em 2026-12-01, com a massa no banco local). Com os dois perfis e um
+  banco com vários prestadores, retroativos e um lançamento desfeito: os números e a lista do
+  `PROVIDER` (só os dele, só o Resumo e sem a barra de abas) e do `ADMIN` (todos e cada prestador
+  pela lista ao lado, que rola com muitos prestadores, tem um ativo zerado e não pisca no primeiro
+  clique num prestador); os cinco períodos (com o Mês passado) e o Personalizado sem uma das datas
+  ("Escolha as duas datas do período.") ou com a data inicial depois da final (a mensagem do
+  backend), cada um como uma mensagem só, no lugar do conteúdo; o retroativo (as duas datas
+  diferentes) e o desfeito ("Desfeito", repasse riscado, fora do total) na lista; o filtro de
+  status (o `RichSelect`); a tabela rolando por dentro com o cabeçalho fixo; o slide entre as abas
+  e pelo teclado (admin); o anel (entrada, hover na fatia e na legenda, troca de período,
   redimensionar ao abrir e fechar o menu, período sem repasse); o rendimento do dia no
   Lançamento batendo com o Hoje do Dashboard; e, no `npm run build`, o ECharts só no chunk do
   Panorama.

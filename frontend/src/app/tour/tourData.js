@@ -627,7 +627,6 @@ export function createTourData(now = new Date()) {
         pricingSource: "CONTRACT_ITEM",
         remainingSessions: await getRemainingSessions(patientId, techniqueId),
         durationOptions: [30, 60],
-        anyDurationAllowed: false,
         suggestedDurationMinutes: null,
         unavailableReason: null,
       },

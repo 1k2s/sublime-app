@@ -4,7 +4,7 @@
 // prestadores ao lado); sem ele, os três numa linha (o PROVIDER)
 import { PageLoader } from "@/shared/components/PageLoader";
 import { formatCurrency } from "@/shared/utils/money";
-import { formatChargedAbsenceCount, formatConsultationCount } from "../display/earningsLabels";
+import { formatAttendedCount, formatChargedAbsenceCount } from "../display/earningsLabels";
 import styles from "./EarningsNumbers.module.css";
 
 // errorMessage: a mensagem da API (ex: a data inicial depois da final, no Personalizado)
@@ -34,7 +34,7 @@ export function EarningsNumbers({ earnings, isLoading = false, errorMessage, sta
       key: "payout",
       caption: "Rendimento",
       value: formatCurrency(earnings.payoutTotal),
-      detail: `${formatConsultationCount(earnings.consultationCount)} realizados`,
+      detail: formatAttendedCount(earnings.consultationCount),
       highlighted: true,
     },
     {

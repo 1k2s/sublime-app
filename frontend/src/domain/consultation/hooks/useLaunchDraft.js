@@ -43,12 +43,10 @@ export function useLaunchDraft({ isAdmin, providerId, today, canLaunchOnOtherDay
       : (launchOptions.find((option) => String(option.contractId) === fields.contractId) ?? null);
 
   // A duração escolhida vale se está entre as válidas da opção; senão, vale a sugerida pelo
-  // backend (a travada do contrato, a única, ou 60 no Pilates em Grupo)
+  // backend (a travada do contrato ou a única; no Pilates em Grupo, os 60 min da aula)
   const isDurationValid =
     fields.durationMinutes !== "" &&
-    (!chosenOption ||
-      chosenOption.anyDurationAllowed ||
-      chosenOption.durationOptions.includes(Number(fields.durationMinutes)));
+    (!chosenOption || chosenOption.durationOptions.includes(Number(fields.durationMinutes)));
   const durationMinutes = isDurationValid
     ? fields.durationMinutes
     : chosenOption?.suggestedDurationMinutes != null

@@ -84,7 +84,7 @@ class EarningsIntegrationTest {
     class Earnings {
 
         @Test
-        @DisplayName("Atendido entra no rendimento; faltou e desmarcou < 6h vão para as faltas cobradas")
+        @DisplayName("Atendido entra no rendimento; faltou e desmarcou fora do prazo vão para as faltas cobradas")
         void separatesAttendedFromChargedAbsences() throws Exception {
             Provider provider = newProvider();
             launchAsProvider(provider, "ATTENDED");
@@ -157,11 +157,12 @@ class EarningsIntegrationTest {
         }
 
         @Test
-        @DisplayName("Resumo: hoje, a semana de segunda a domingo e o mês do calendário")
-        void summaryUsesTodayWeekAndMonth() throws Exception {
+        @DisplayName("Resumo: hoje, a semana de segunda a domingo, o mês do calendário e o mês passado")
+        void summaryUsesTodayWeekMonthAndLastMonth() throws Exception {
             Provider provider = newProvider();
             launchAsProvider(provider, "ATTENDED");
             LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            LocalDate lastMonth = today.minusMonths(1);
 
             mockMvc.perform(withToken(get("/api/consultations/earnings-summary"), provider.token()))
                     .andExpect(status().isOk())
@@ -174,7 +175,12 @@ class EarningsIntegrationTest {
                     .andExpect(jsonPath("$.today.consultationCount").value(1))
                     .andExpect(jsonPath("$.week.consultationCount").value(1))
                     .andExpect(jsonPath("$.month.consultationCount").value(1))
-                    .andExpect(jsonPath("$.month.byProvider").isEmpty());
+                    .andExpect(jsonPath("$.month.byProvider").isEmpty())
+                    // O lançamento de hoje não entra no mês passado
+                    .andExpect(jsonPath("$.lastMonth.from").value(lastMonth.withDayOfMonth(1).toString()))
+                    .andExpect(jsonPath("$.lastMonth.to")
+                            .value(lastMonth.with(TemporalAdjusters.lastDayOfMonth()).toString()))
+                    .andExpect(jsonPath("$.lastMonth.consultationCount").value(0));
         }
 
         @Test

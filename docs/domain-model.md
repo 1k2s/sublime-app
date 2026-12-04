@@ -1250,7 +1250,7 @@ prestador, sem fluxo de aprovação.
 | `contractId` | FK → Contract, nullable | **contrato do atendimento**, escolhido entre os vinculados ao paciente (ver "Contrato do atendimento"): debita o item do grupo (caso 1) ou dá o plano do de-para (caso 2); `null` só no Avulso (caso 3). Referencia a raiz do agregado, nunca o `ContractItem` |
 | `providerId` | FK → Provider | quem atendeu: o do login para o `PROVIDER`, explícito para o `ADMIN` (ver "Quem lança") |
 | `techniqueId` | FK → Technique | técnica clinicamente executada |
-| `durationMinutes` | int | obrigatório em todos os grupos; eixo do preço nos grupos por duração; no Pilates em Grupo só registra a duração da aula |
+| `durationMinutes` | int | obrigatório em todos os grupos; eixo do preço nos grupos por duração; no Pilates em Grupo (o único grupo por frequência) é sempre **60**, a duração da aula (`ConsultationEntity.GROUP_CLASS_DURATION_MINUTES`; outra → 400 "A aula de Pilates em Grupo dura 60 minutos."). O Pilates individual e o em Dupla são por duração |
 | `occurredAt` | date | data do atendimento; não pode ser futura; para o `PROVIDER`, hoje (retroativo só com liberação; ver "Quem lança"); referência da vigência do contrato |
 | `status` | ENUM `ConsultationStatus` | `ATTENDED` \| `NO_SHOW` \| `CANCELED_LATE` (ver "Status") |
 | `pricingSource` | ENUM `PricingSource` | `CONTRACT_ITEM` \| `EQUIVALENT_PLAN` \| `SINGLE_SESSION`: o caso do preço (ver "Resolução de preço"). Calculado pela entidade, nunca vem do request |
@@ -1328,7 +1328,7 @@ mesma resolução de preço do lançamento (ver "Resolução de preço"):
 | Caso | Durações (`durationOptions`) | Sugerida |
 |---|---|---|
 | 1, por duração | as atuais do plano do contrato no grupo, mais a da linha travada | a travada |
-| 1 ou 2, Pilates em Grupo | qualquer uma (`anyDurationAllowed`: só registra a aula) | 60 |
+| 1 ou 2, Pilates em Grupo | só a da aula: `[60]` | 60 |
 | 2, por duração | as atuais do plano do de-para | a única, se houver só uma |
 | 3, por duração | as atuais do Avulso | a única, se houver só uma |
 
@@ -1436,7 +1436,9 @@ O quanto o prestador rendeu num período, a base do dashboard e do resumo do dia
   fora do rendimento; cada período traz a quantidade e o repasse delas, e o **repasse total**
   (rendimento + faltas cobradas). O backend soma; o front só mostra.
 - **Períodos**, no fuso da clínica: **hoje**; a **semana** de segunda a domingo (ISO); o **mês**
-  do calendário. Cada um volta com o `from` e o `to`, inclusivos, para a tela não calcular datas.
+  do calendário; o **mês passado** (o mês anterior inteiro, o do fechamento do repasse). A semana
+  pode atravessar a virada do mês (ex: no dia 1º, ela começa no mês anterior) e somar mais que o
+  mês. Cada um volta com o `from` e o `to`, inclusivos, para a tela não calcular datas.
   O filtro por dia usa o intervalo `[início do dia, início do dia seguinte)`.
 - **Quem vê:** o `PROVIDER`, só os próprios, qualquer que seja o `providerId` da URL (sem
   prestador vinculado → 403); o `ADMIN`, todos ou, com o `providerId`, só aquele (404 se não
@@ -1456,9 +1458,9 @@ O quanto o prestador rendeu num período, a base do dashboard e do resumo do dia
   Dois períodos, inclusivos: `from`/`to` pela `occurredAt` (a tela de Lançamento) e
   `launchedFrom`/`launchedTo` pela `launchedAt` (a do rendimento, usada no dashboard).
   **Para o `PROVIDER`, o `providerId` é sempre o dele**, qualquer que seja o da URL.
-- `GET /api/consultations/earnings-summary?providerId`: o rendimento de hoje, da semana e do
-  mês (`today`, `week` e `month`, cada um com o `from`/`to`, a quantidade e o repasse dos
-  realizados, as faltas cobradas e o repasse total). Ver "Rendimento".
+- `GET /api/consultations/earnings-summary?providerId`: o rendimento de hoje, da semana, do
+  mês e do mês passado (`today`, `week`, `month` e `lastMonth`, cada um com o `from`/`to`, a
+  quantidade e o repasse dos realizados, as faltas cobradas e o repasse total). Ver "Rendimento".
 - `GET /api/consultations/earnings?providerId&from&to`: o rendimento de um período qualquer
   (`from` depois do `to` → 400 "A data inicial do período não pode ser depois da data final."),
   com o `byProvider` para o admin sem prestador. Ver "Rendimento".

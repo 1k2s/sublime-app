@@ -1,12 +1,12 @@
-// O período do dashboard: Hoje, Esta semana e Este mês têm os limites definidos pelo backend
-// (o `from`/`to` de cada um no `earnings-summary`, no fuso da clínica), e o front não calcula
-// datas; no Personalizado, o usuário digita os dois. O padrão é o mês de hoje
+// O período do dashboard: Hoje, Esta semana, Este mês e Mês passado têm os limites definidos pelo
+// backend (o `from`/`to` de cada um no `earnings-summary`, no fuso da clínica), e o front não
+// calcula datas; no Personalizado, o usuário digita os dois. O padrão é o mês de hoje
 import { useState } from "react";
 
 export const DEFAULT_PERIOD = "month";
 export const CUSTOM_PERIOD = "custom";
 
-// summary: a resposta do earnings-summary (today, week e month, cada um com from e to)
+// summary: a resposta do earnings-summary (today, week, month e lastMonth, cada um com from e to)
 export function useDashboardPeriod(summary) {
   const [periodKey, setPeriodKey] = useState(DEFAULT_PERIOD);
   const [custom, setCustom] = useState({ from: "", to: "" });

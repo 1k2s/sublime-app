@@ -35,8 +35,9 @@
   font-size: 13px;
 }
 
+/* O ícone e o rótulo em negrito do RichSelect: cabe "Desmarcou fora do prazo" sem cortar */
 .statusSelect {
-  width: 190px;
+  width: 280px;
 }
 
 .patient {

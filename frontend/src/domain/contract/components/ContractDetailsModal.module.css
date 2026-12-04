@@ -10,13 +10,15 @@
   gap: 6px;
 }
 
-/* Conteúdo da aba: altura fixa, igual nas duas; o que cresce (itens, versões) rola por dentro */
+/* Conteúdo da aba: altura fixa, igual nas duas; o que cresce (itens, versões) rola por dentro. Se
+   nem assim couber (ex: o histórico de um aditivo numa tela baixa), rola o painel inteiro */
 .panel {
   display: flex;
   flex-direction: column;
   /* acompanha a altura da tela: de 360px (telas menores) até 640px (monitores grandes) */
   height: clamp(360px, 58vh, 640px);
   min-height: 0;
+  overflow-y: auto;
 }
 
 /* Versão aberta do histórico: ocupa a aba, e os itens rolam */

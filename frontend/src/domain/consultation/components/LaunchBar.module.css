@@ -36,8 +36,9 @@
   flex: 1 1 100px;
 }
 
+/* Cabe "Desmarcou fora do prazo" */
 .field-status {
-  flex: 1 1 150px;
+  flex: 1 1 190px;
 }
 
 .field-date {
@@ -76,13 +77,6 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-/* A duração livre (Input numérico) com o mesmo visual de sugestão do Combobox */
-.suggested {
-  border-color: var(--color-suggestion-border);
-  background: var(--color-suggestion-bg);
-  color: var(--color-accent);
 }
 
 .segment {
