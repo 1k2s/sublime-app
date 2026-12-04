@@ -146,3 +146,24 @@
     transition: none;
   }
 }
+
+/* Carregamento (skeleton): as linhas na altura das de verdade, sem hover; o bloco segue o
+   alinhamento da coluna */
+.table tbody tr.skeleton-row {
+  height: 49px;
+  pointer-events: none;
+}
+
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-right {
+  margin-left: auto;
+}
+
+.skeleton-center {
+  margin-inline: auto;
+}

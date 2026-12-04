@@ -14,3 +14,8 @@
   font-size: 14px;
   color: var(--color-muted);
 }
+
+/* Carregando: as linhas ocupam a largura do card, alinhadas à esquerda como o conteúdo */
+.loading {
+  padding: 28px 24px;
+}

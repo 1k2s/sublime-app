@@ -426,7 +426,7 @@ frontend/src/
 │   ├── utils/               # money, date, masks, alert (SweetAlert2), viacep, text (normalizeText)
 │   └── components/          # Button, Card, Input, Select, RichSelect, Combobox, FormField, Modal,
 │                            # FilterPills, ListMessage, Stepper, Badge, DataTable, Tabs, IconButton, PageHeader,
-│                            # PageLoader, Chart (ECharts)...
+│                            # PageLoader, Skeleton, Chart (ECharts)...
 └── domain/                  # um módulo por módulo do backend
     ├── auth/                # sessão, login, ProtectedRoute, roles.js (transversal)
     ├── user/
@@ -641,9 +641,18 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
     de altura fixa, rolando por dentro com o cabeçalho parado.
 - **Filtros com a contagem:** `FilterPills` com o `count` de cada opção (ex: "Atrasados 3", no
   Financeiro), contado na lista inteira por uma função pura do módulo (`countAccounts`).
-- **Estados da tabela pelo `ListMessage`** (`shared/components`): carregando, erro da API, o
-  filtro escondeu todos (`hasRecords`: a lista inteira não está vazia) ou nada cadastrado.
-  Cada tabela passa só os textos com o nome do que lista.
+- **Estados da tabela:** carregando pelo `isLoading` do `DataTable` (as colunas de verdade e
+  linhas em skeleton; o `skeleton` da coluna dá o formato da célula: texto, duas linhas, etiqueta
+  ou ícone), e os outros pelo `ListMessage` (`shared/components`): erro da API, o filtro escondeu
+  todos (`hasRecords`: a lista inteira não está vazia) ou nada cadastrado. Cada tabela monta as
+  colunas antes de decidir o estado e passa só os textos com o nome do que lista.
+- **Carregamento em skeleton, em todas as telas:** no lugar do conteúdo que a API ainda não
+  devolveu, blocos no formato final (`Skeleton`, `SkeletonLines`, `SkeletonForm`), com os
+  rótulos de verdade quando já se sabe (ex: os cards de números do Dashboard), para a tela não
+  pular quando os dados chegam. Uma onda de brilho só atravessa a tela toda, no cinza-azulado do
+  menu; sem movimento (`prefers-reduced-motion`), os blocos ficam parados. Os blocos são
+  decorativos: o texto de carregando vai ao leitor de tela pelo `SkeletonStatus`. A marca
+  desenhada (`PageLoader`) fica só na entrada do app, em tela cheia, onde não há layout para imitar.
 - **Inativar e reativar:** um hook por endpoint (`useDeactivateXxx`, `useActivateXxx`), com
   `mutate(id, { onError })` na page e o `isPending` dos dois passado ao modal
   (`isTogglingStatus`), que desabilita os botões durante a requisição (evita o clique

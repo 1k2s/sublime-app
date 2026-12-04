@@ -4,6 +4,7 @@
 // A barra de cada linha mostra a parte do prestador no rendimento total: é só a largura do
 // desenho, nenhum valor é calculado nem exibido (os valores vêm do backend)
 import { ChevronRight } from "lucide-react";
+import { Skeleton, SkeletonStatus } from "@/shared/components/Skeleton";
 import { formatCurrency } from "@/shared/utils/money";
 import styles from "./ProviderEarningsList.module.css";
 
@@ -11,8 +12,11 @@ function shareOf(value, total) {
   return Number(total) > 0 ? Math.min(100, (Number(value) / Number(total)) * 100) : 0;
 }
 
-// earnings: o earnings sem prestador; selectedId: "" = todos
-export function ProviderEarningsList({ earnings, selectedId, onSelect, className }) {
+// Carregando: linhas em bloco no lugar dos prestadores
+const SKELETON_NAME_WIDTHS = ["68%", "54%", "74%", "60%"];
+
+// earnings: o earnings sem prestador; selectedId: "" = todos. isLoading: os prestadores em skeleton
+export function ProviderEarningsList({ earnings, selectedId, onSelect, isLoading = false, className }) {
   const providers = earnings?.byProvider ?? [];
 
   function renderRow({ value, label, payoutTotal, showBar }) {
@@ -41,8 +45,17 @@ export function ProviderEarningsList({ earnings, selectedId, onSelect, className
   return (
     <section className={[styles.card, className].filter(Boolean).join(" ")} aria-label="Rendimento por prestador">
       <h2 className={styles.title}>Rendimento por prestador</h2>
-      <ul className={styles.list}>
+      {isLoading && <SkeletonStatus label="Carregando o rendimento por prestador..." />}
+      <ul className={styles.list} aria-busy={isLoading || undefined}>
         {renderRow({ value: "", label: "Todos", payoutTotal: earnings?.payoutTotal, showBar: false })}
+        {isLoading &&
+          SKELETON_NAME_WIDTHS.map((width) => (
+            <li key={width} className={styles.skeletonRow} aria-hidden="true">
+              <Skeleton width={width} />
+              <Skeleton width={64} />
+              <Skeleton height={4} className={styles.skeletonBar} />
+            </li>
+          ))}
         {providers.map((provider) =>
           renderRow({
             value: String(provider.providerId),
