@@ -1,10 +1,13 @@
 package br.com.senai.sublime_app.patient.domain;
 
 import java.time.LocalDate;
+import java.util.function.Function;
 
 import br.com.senai.sublime_app.provider.domain.ProviderEntity;
 import br.com.senai.sublime_app.shared.exception.BusinessRuleException;
 import br.com.senai.sublime_app.shared.exception.ConflictException;
+import br.com.senai.sublime_app.user.domain.UserEntity;
+import br.com.senai.sublime_app.user.enums.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -14,6 +17,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
@@ -57,6 +61,12 @@ public class PatientEntity {
 
     @Column(nullable = false)
     private boolean active;
+
+    // O acesso ao app: o usuário do paciente (null = sem acesso). Opcional, ao contrário do
+    // prestador: nem todo paciente usa o app. Ver "Acesso ao app" em Patient, no domain-model
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", unique = true)
+    private UserEntity user;
 
     // Construtor de negócio: todo paciente novo nasce ativo e sem id (gerado pelo banco)
     public PatientEntity(String name, String cpf, LocalDate birthDate, String phone, String email,
@@ -110,6 +120,54 @@ public class PatientEntity {
     public void deactivate() {
         requireActive();
         this.active = false;
+    }
+
+    // Dá ao paciente o acesso ao app. As regras são conferidas antes de criar o usuário: quem
+    // chama informa como criá-lo (o service, com a senha), e recebe o e-mail do cadastro, que é o
+    // login. Ver "Acesso ao app" em Patient, no domain-model
+    public void grantAppAccess(Function<String, UserEntity> createUserWithEmail) {
+        requireActiveForAppAccess();
+        requireEmailForAppAccess();
+        requireNoAppAccess();
+        UserEntity appUser = createUserWithEmail.apply(email);
+        validateAppUser(appUser);
+        this.user = appUser;
+    }
+
+    public boolean hasAppAccess() {
+        return user != null;
+    }
+
+    // Paciente inativo não entra em nada novo (como no contrato e no lançamento)
+    private void requireActiveForAppAccess() {
+        if (!active) {
+            throw new BusinessRuleException("O paciente está inativo.");
+        }
+    }
+
+    // O e-mail do cadastro é o login do app
+    private void requireEmailForAppAccess() {
+        if (email == null || email.isBlank()) {
+            throw new BusinessRuleException("O paciente precisa de um e-mail no cadastro para ter acesso ao app.");
+        }
+    }
+
+    // Um usuário por paciente: criar de novo é 409 (o estado já era esse)
+    private void requireNoAppAccess() {
+        if (user != null) {
+            throw new ConflictException("O paciente já tem acesso ao app.");
+        }
+    }
+
+    // O usuário do app é sempre um PATIENT com o e-mail do cadastro: um usuário da tela de
+    // Usuários (admin ou prestador) nunca vira o acesso de um paciente
+    private void validateAppUser(UserEntity appUser) {
+        if (appUser == null || appUser.getRole() != Role.PATIENT) {
+            throw new BusinessRuleException("O acesso ao app precisa de um usuário com o perfil de paciente.");
+        }
+        if (!appUser.getEmail().equalsIgnoreCase(email)) {
+            throw new BusinessRuleException("O usuário do app precisa ter o e-mail do cadastro do paciente.");
+        }
     }
 
     // Inativar duas vezes não é uma operação válida: 409 avisa que o estado já era esse

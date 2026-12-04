@@ -15,6 +15,7 @@ import br.com.senai.sublime_app.user.dto.UserRequestDTO;
 import br.com.senai.sublime_app.user.dto.UserResponseDTO;
 import br.com.senai.sublime_app.user.dto.UserSelfUpdateRequestDTO;
 import br.com.senai.sublime_app.user.dto.UserUpdateRequestDTO;
+import br.com.senai.sublime_app.user.enums.Role;
 import br.com.senai.sublime_app.user.repository.UserRepository;
 
 @Service
@@ -35,14 +36,18 @@ public class UserService {
     // para que o próprio titular defina sua senha no primeiro acesso (ADR 0025).
     @Transactional
     public UserResponseDTO create(UserRequestDTO dto) {
-        requireEmailAvailable(dto.email());
+        requireNotPatientRole(dto.role());
+        return UserResponseDTO.fromEntity(createWithProvisionalPassword(dto.email(), dto.password(), dto.role()));
+    }
 
-        UserEntity user = UserEntity.withProvisionalPassword(
-                dto.email(),
-                passwordEncoder.encode(dto.password()),
-                dto.role());
-        userRepository.save(user);
-        return UserResponseDTO.fromEntity(user);
+    // O mesmo cadastro, devolvendo a entidade: para o módulo que liga o usuário a uma pessoa (o
+    // acesso do paciente ao app, criado pelo cadastro do paciente)
+    @Transactional
+    public UserEntity createWithProvisionalPassword(String email, String rawPassword, Role role) {
+        requireEmailAvailable(email);
+
+        UserEntity user = UserEntity.withProvisionalPassword(email, passwordEncoder.encode(rawPassword), role);
+        return userRepository.save(user);
     }
 
     // Admin padrão, criado na primeira subida pelo AdminInitializer (que já validou o
@@ -85,6 +90,8 @@ public class UserService {
     public UserResponseDTO update(Long id, UserUpdateRequestDTO dto) {
         UserEntity user = getUserOrThrow(id);
 
+        requireNotPatientRole(user.getRole());
+        requireNotPatientRole(dto.role());
         requireEmailAvailableForUser(dto.email(), id);
 
         user.update(dto.email(), dto.role());
@@ -159,6 +166,15 @@ public class UserService {
     private void requireCurrentPassword(String currentPassword, UserEntity user) {
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new BusinessRuleException("Senha atual incorreta.");
+        }
+    }
+
+    // O usuário do paciente nasce e muda pelo cadastro do paciente (o e-mail dele é o login): pela
+    // tela de Usuários, criar um PATIENT ou transformar alguém em PATIENT (e vice-versa) o deixaria
+    // sem paciente ou com outro e-mail. Ver "Acesso ao app" em Patient, no domain-model
+    private static void requireNotPatientRole(Role role) {
+        if (role == Role.PATIENT) {
+            throw new BusinessRuleException("O acesso do paciente é criado pelo cadastro do paciente.");
         }
     }
 

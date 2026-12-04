@@ -17,7 +17,9 @@ public record PatientResponseDTO(
         // origem: prestador que trouxe o paciente; null = paciente da clínica
         Long referringProviderId,
         String referringProviderName,
-        boolean active
+        boolean active,
+        // se o paciente já tem o acesso ao app (o usuário PATIENT dele)
+        boolean appAccess
 
 ) {
     public static PatientResponseDTO fromEntity(PatientEntity entity) {
@@ -32,6 +34,7 @@ public record PatientResponseDTO(
                 entity.getAddress() != null ? AddressDTO.fromValueObject(entity.getAddress()) : null,
                 referringProvider != null ? referringProvider.getId() : null,
                 referringProvider != null ? referringProvider.getName() : null,
-                entity.isActive());
+                entity.isActive(),
+                entity.hasAppAccess());
     }
 }

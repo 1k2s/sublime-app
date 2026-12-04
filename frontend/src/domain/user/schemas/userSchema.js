@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { ROLES } from "@/domain/auth/roles";
+import { STAFF_ROLES } from "@/domain/auth/roles";
 import { strongPassword } from "@/domain/auth/schemas/passwordRule";
 
-const ROLE_VALUES = Object.values(ROLES).map((role) => role.value);
+// Só os perfis da equipe: o do paciente nasce pelo cadastro do paciente
+const ROLE_VALUES = STAFF_ROLES.map((role) => role.value);
 
 const email = z.string().trim().min(1, "E-mail é obrigatório").email("E-mail inválido");
 const role = z.enum(ROLE_VALUES, { message: "Selecione o perfil" });

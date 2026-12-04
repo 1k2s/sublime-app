@@ -6,6 +6,7 @@ import { useFirstAccess } from "../api/useFirstAccess";
 import { LoginForm } from "../components/LoginForm";
 import { FirstAccessForm } from "../components/FirstAccessForm";
 import { useAuth } from "../context/useAuth";
+import { isPatientRole } from "../roles";
 import { CalendarCheck, FileText, ShieldCheck, Tag } from "lucide-react";
 import styles from "./LoginPage.module.css";
 
@@ -27,9 +28,19 @@ export function LoginPage() {
     return <Navigate to={location.state?.from?.pathname ?? "/"} replace />;
   }
 
+  // O web é da equipe: o paciente entra só pelo app, e a sessão nem é aberta aqui
+  function startSession(session) {
+    if (isPatientRole(session.user?.role)) {
+      setFirstAccessCredentials(null);
+      showError("O acesso do paciente é pelo aplicativo da Sublime.");
+      return;
+    }
+    signIn(session);
+  }
+
   function handleLoginSubmit(credentials) {
     login(credentials, {
-      onSuccess: signIn,
+      onSuccess: startSession,
       onError: (error) => {
         if (error?.response?.data?.firstAccessRequired === true) {
           setFirstAccessCredentials({
@@ -53,7 +64,7 @@ export function LoginPage() {
         newPassword,
       },
       {
-        onSuccess: signIn,
+        onSuccess: startSession,
         onError: (error) => showError(error.message),
       }
     );

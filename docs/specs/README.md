@@ -11,6 +11,8 @@ Ela é o "contrato" da feature enquanto ela não está pronta.
   linha por ajuste, a barra de força e a senha forte (maiúscula, minúscula, número e especial).
 - [Tour de apresentação](tour-apresentacao.md): o tour guiado para a apresentação do TCC, com um
   cursor fictício que demonstra cada tela.
+- [App do paciente](app-do-paciente.md): o app móvel (React Native com Expo) em que o titular
+  consulta a própria conta, as sessões e os pagamentos.
 
 As próximas estão nos "Próximos passos" do [`roadmap.md`](../roadmap.md).
 

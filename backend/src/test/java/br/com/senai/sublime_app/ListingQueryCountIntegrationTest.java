@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import br.com.senai.sublime_app.billing.dto.AccountListItemResponseDTO;
 import br.com.senai.sublime_app.billing.dto.PaymentRequestDTO;
 import br.com.senai.sublime_app.billing.service.BillingAccountService;
+import br.com.senai.sublime_app.billing.service.MyAccountService;
 import br.com.senai.sublime_app.billing.service.PaymentService;
 import br.com.senai.sublime_app.consultation.domain.ConsultationStatus;
 import br.com.senai.sublime_app.consultation.dto.ConsultationRequestDTO;
@@ -66,6 +67,8 @@ class ListingQueryCountIntegrationTest {
     private BillingAccountService billingAccountService;
     @Autowired
     private PaymentService paymentService;
+    @Autowired
+    private MyAccountService myAccountService;
     @Autowired
     private ConsultationService consultationService;
     @Autowired
@@ -170,9 +173,60 @@ class ListingQueryCountIntegrationTest {
                 .contains("Carla", "Diego", "Elisa", "Fábio", "Gabi", "Gabi Avulso");
     }
 
+    // As sessões e os pagamentos do app do paciente: crescem com o uso (mais sessões, pagamentos e
+    // avulsos), e o número de consultas não. O aditivo fica igual nas duas contagens: a cadeia de
+    // versões é lida pela anterior, como na conta do Financeiro (ver "As leituras do app" em Payment,
+    // no domain-model)
+    @Test
+    @DisplayName("App do paciente: as sessões e os pagamentos não crescem com mais sessões, pagamentos e avulsos")
+    void patientAppReadsDoNotGrow() {
+        CurrentUser me = newPatientWithAppAccess("Paciente do App");
+        Long patientId = patientRepository.findByUserId(me.userId()).orElseThrow().getId();
+        Long contractId = contractService.create(new ContractRequestDTO(patientId, null, plan("Evolução").getId(),
+                today.minusDays(30), PaymentMethod.PIX, 3, null, List.of(rpgItem()), null)).id();
+        launch(patientId, contractId, today.minusDays(20));
+        Long amended = contractService.amend(contractId, new ContractAmendmentRequestDTO(null, PaymentMethod.PIX, 1,
+                null, null, List.of(rpgItem(), chiropracticItem()))).id();
+        launch(patientId, amended, today.minusDays(10));
+        pay(patientId, amended, "668.00");
+        long sessionsBefore = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findSessions(me));
+        long paymentsBefore = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findPayments(me));
+
+        for (int day = 9; day >= 5; day--) {
+            launch(patientId, amended, today.minusDays(day));
+        }
+        // Os avulsos antes do contrato (com contrato vigente na data, o lançamento pede o contrato)
+        launch(patientId, null, today.minusDays(40));
+        launch(patientId, null, today.minusDays(35));
+        pay(patientId, amended, "334.00");
+        pay(patientId, null, "167.00");
+        long sessionsAfter = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findSessions(me));
+        long paymentsAfter = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findPayments(me));
+
+        assertThat(sessionsAfter).isEqualTo(sessionsBefore);
+        assertThat(paymentsAfter).isEqualTo(paymentsBefore);
+        assertThat(myAccountService.findSessions(me)).hasSize(9);
+        assertThat(myAccountService.findPayments(me)).hasSize(3);
+    }
+
     // ---------------------------------------------------------------------------
     // Dados de teste
     // ---------------------------------------------------------------------------
+
+    // Um paciente com e-mail e o acesso ao app; devolve o usuário logado dele
+    private CurrentUser newPatientWithAppAccess(String name) {
+        String cpf = String.format("%011d", SEQUENCE.incrementAndGet());
+        PatientEntity patient = new PatientEntity(name, cpf, LocalDate.of(1990, 1, 1), null,
+                "paciente-" + SEQUENCE.incrementAndGet() + "@listagem.test", null, null);
+        patient.grantAppAccess(email -> userRepository.save(new UserEntity(email, "hash", Role.PATIENT)));
+        patientRepository.save(patient);
+        return new CurrentUser(patient.getUser().getId(), Role.PATIENT);
+    }
+
+    private void pay(Long patientId, Long contractId, String amount) {
+        paymentService.register(new PaymentRequestDTO(patientId, contractId, new BigDecimal(amount),
+                new BigDecimal(amount), null, today, PaymentMethod.PIX), admin);
+    }
 
     // Contrato com R$ 668,00 pagos, um atendimento e um aditivo, com um atendimento na versão nova
     private void createAccountWithAmendment(String name) {
