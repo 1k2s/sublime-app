@@ -9,7 +9,7 @@ import styles from "./ContractResultBar.module.css";
 // parcelas e os vencimentos, da prévia do backend; no aditivo, também o já pago, descontado do
 // total) e os botões. Fica sempre à vista: o efeito de cada escolha aparece
 // sem rolar. Ver "Vigência e frequência" e "Valor e parcelas" em Contract, no domain-model.
-// preview: { isEnabled, isLoading, isError, data } da prévia. previous: no aditivo, a versão atual
+// preview: { isEnabled, isLoading, isUpdating, isError, data } da prévia. previous: no aditivo, a versão atual
 // (o fim e o total aparecem como "antes → depois" quando mudam). hasChanges: no aditivo, sem
 // nenhuma alteração o "Prosseguir" (para a revisão) fica inativo
 function getEndDate(preview) {
@@ -37,7 +37,7 @@ export function ContractResultBar({ preview, previous = null, hasChanges = true,
   const total = hasTotal ? formatCurrency(data.totalValue) : null;
 
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} aria-busy={Boolean(preview.isUpdating)} data-tour="contract-result">
       <div className={styles.result}>
         <span className={styles.label}>Fim do contrato</span>
         <span className={styles.value}>

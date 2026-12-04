@@ -13,6 +13,7 @@ import { FormField } from "@/shared/components/FormField";
 import { ListMessage } from "@/shared/components/ListMessage";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RichSelect } from "@/shared/components/RichSelect";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError } from "@/shared/utils/alert";
 import { PlanPriceDetailModal } from "../components/PlanPriceDetailModal";
 import { PlanPriceFormModal } from "../components/PlanPriceFormModal";
@@ -34,6 +35,14 @@ import styles from "./PricingCatalogPage.module.css";
 
 // Valor do "Todos" nos dois filtros
 const ALL = "ALL";
+
+const INITIAL_STATE = {
+  groupFilter: ALL,
+  techniqueFilter: ALL,
+  status: "CURRENT",
+  openRow: null,
+  priceFormValues: null,
+};
 
 const TABLE_MESSAGES = {
   loading: "Carregando preços...",
@@ -73,15 +82,15 @@ export function PricingCatalogPage() {
   const plansQuery = usePlans();
   const savePlanPrices = useSavePlanPrices();
 
-  const [groupFilter, setGroupFilter] = useState(ALL);
-  const [techniqueFilter, setTechniqueFilter] = useState(ALL);
-  const [status, setStatus] = useState("CURRENT");
+  const [groupFilter, setGroupFilter] = useState(INITIAL_STATE.groupFilter);
+  const [techniqueFilter, setTechniqueFilter] = useState(INITIAL_STATE.techniqueFilter);
+  const [status, setStatus] = useState(INITIAL_STATE.status);
   // Linha aberta no modal (o grupo e a chave da versão: a linha é lida das linhas do grupo, que se
   // atualizam depois de salvar) e o modo: "view" (detalhe) ou "edit" (alteração dos valores, em
   // versões abertas: vigente ou vencida)
-  const [openRow, setOpenRow] = useState(null);
+  const [openRow, setOpenRow] = useState(INITIAL_STATE.openRow);
   // null = modal fechado; objeto vazio = "Novo Preço / Reajustar"
-  const [priceFormValues, setPriceFormValues] = useState(null);
+  const [priceFormValues, setPriceFormValues] = useState(INITIAL_STATE.priceFormValues);
 
   const groups = groupsQuery.data ?? [];
   const techniques = techniquesQuery.data ?? [];
@@ -120,6 +129,32 @@ export function PricingCatalogPage() {
     const technique = techniques.find((item) => item.id === value);
     if (technique) setGroupFilter(technique.pricingGroupId);
   }
+
+  function showState(state) {
+    setGroupFilter(state.groupFilter);
+    setTechniqueFilter(state.techniqueFilter);
+    setStatus(state.status);
+    setOpenRow(state.openRow);
+    setPriceFormValues(state.priceFormValues);
+  }
+
+  // A versão aberta (vigente ou vencida) de um plano numa técnica, pelos nomes. Lida das linhas do
+  // último render: o roteiro chama depois do cleanScreen, com o catálogo inteiro na tela
+  function openPrice({ technique, plan, mode = "view" }) {
+    const row = rows.find(
+      (item) => item.technique?.name === technique && item.planName === plan && item.status !== "CLOSED",
+    );
+    if (row) setOpenRow({ groupId: row.group.id, key: row.rowKey, tableKey: row.key, mode });
+  }
+
+  useTourActions("pricing", {
+    captureState: () => ({ groupFilter, techniqueFilter, status, openRow, priceFormValues }),
+    restoreState: showState,
+    preparations: {
+      cleanScreen: () => showState(INITIAL_STATE),
+      openPrice,
+    },
+  });
 
   function handleSavePlan(values) {
     const changes = buildPlanPriceChanges({

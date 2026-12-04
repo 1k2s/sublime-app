@@ -124,6 +124,19 @@ export function useLaunchDraft({ isAdmin, providerId, today, canLaunchOnOtherDay
     setErrors({});
   }
 
+  // O lançamento em montagem, para guardar e devolver (o tour de apresentação)
+  function capture() {
+    return { fields, suggestedFields, isRetroactiveChosen, retroactiveDate };
+  }
+
+  function restore(saved) {
+    setFields(saved.fields);
+    setSuggestedFields(saved.suggestedFields);
+    setIsRetroactiveChosen(saved.isRetroactiveChosen);
+    setRetroactiveDate(saved.retroactiveDate);
+    setErrors({});
+  }
+
   // Erros por campo da API (errors do ProblemDetail): os nomes são os mesmos dos campos
   function applyApiErrors(apiErrors) {
     if (apiErrors) setErrors(apiErrors);
@@ -198,6 +211,8 @@ export function useLaunchDraft({ isAdmin, providerId, today, canLaunchOnOtherDay
     applyRecent,
     applyApiErrors,
     buildRequest,
+    capture,
+    restore,
     reset,
   };
 }

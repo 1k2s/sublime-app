@@ -3,9 +3,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   height: 44px;
-  padding: 0 4px 0 14px;
+  padding: 0 6px 0 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -13,11 +13,12 @@
   font-size: 14px;
 }
 
+/* O nome em cima e o CPF embaixo: lado a lado, o nome não cabia com o titular e o beneficiário juntos */
 .picker-info {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
   min-width: 0;
+  line-height: 1.25;
 }
 
 /* O escolhido em negrito, como o plano escolhido no RichSelect */
@@ -30,12 +31,10 @@
 
 .picker-cpf {
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .picker-button {
   flex-shrink: 0;
-  height: 34px;
-  padding: 0 12px;
 }

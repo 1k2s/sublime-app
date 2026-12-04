@@ -23,6 +23,12 @@ export function useDashboardPeriod(summary) {
     setCustom((current) => ({ ...current, [field]: value }));
   }
 
+  // Volta a um período guardado (o tour de apresentação, ao fechar)
+  function restorePeriod(saved) {
+    setPeriodKey(saved.periodKey);
+    setCustom(saved.custom);
+  }
+
   const range = periodKey === CUSTOM_PERIOD ? custom : summary?.[periodKey];
 
   return {
@@ -30,6 +36,7 @@ export function useDashboardPeriod(summary) {
     selectPeriod,
     custom,
     changeCustom,
+    restorePeriod,
     from: range?.from || undefined,
     to: range?.to || undefined,
   };

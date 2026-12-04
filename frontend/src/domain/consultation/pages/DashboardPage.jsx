@@ -8,6 +8,7 @@ import { useAuth } from "@/domain/auth/context/useAuth";
 import { ROLES } from "@/domain/auth/roles";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { PageLoader } from "@/shared/components/PageLoader";
+import { useTourActions } from "@/shared/tour/useTourActions";
 import { useEarnings, useEarningsSummary, useLaunchedConsultations } from "../api/useConsultations";
 import { MonitorDashboardIcon, TableIcon } from "../components/DashboardTabIcons";
 import { DashboardTabs } from "../components/DashboardTabs";
@@ -15,7 +16,7 @@ import { EarningsNumbers } from "../components/EarningsNumbers";
 import { LaunchedConsultationsTable } from "../components/LaunchedConsultationsTable";
 import { PeriodSelector } from "../components/PeriodSelector";
 import { ProviderEarningsList } from "../components/ProviderEarningsList";
-import { CUSTOM_PERIOD, useDashboardPeriod } from "../hooks/useDashboardPeriod";
+import { CUSTOM_PERIOD, DEFAULT_PERIOD, useDashboardPeriod } from "../hooks/useDashboardPeriod";
 import { ALL_STATUSES, filterConsultations } from "../utils/filterConsultations";
 import styles from "./DashboardPage.module.css";
 
@@ -43,6 +44,28 @@ export function DashboardPage() {
   // chave do de cima, e o TanStack Query faz uma requisição só
   const allProvidersQuery = useEarnings({ providerId: undefined, from: period.from, to: period.to });
   const listQuery = useLaunchedConsultations({ providerId: readingProviderId, from: period.from, to: period.to });
+
+  function showState(state) {
+    setProviderId(state.providerId);
+    setStatus(state.status);
+    setActiveTab(state.activeTab);
+    period.restorePeriod(state);
+  }
+
+  useTourActions("dashboard", {
+    captureState: () => ({ providerId, status, activeTab, periodKey: period.periodKey, custom: period.custom }),
+    restoreState: showState,
+    preparations: {
+      showTab: ({ tab }) =>
+        showState({
+          providerId: "",
+          status: ALL_STATUSES,
+          activeTab: tab,
+          periodKey: DEFAULT_PERIOD,
+          custom: { from: "", to: "" },
+        }),
+    },
+  });
 
   const consultations = listQuery.data ?? [];
   const visibleConsultations = filterConsultations(consultations, { status });
