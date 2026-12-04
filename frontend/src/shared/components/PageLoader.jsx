@@ -1,7 +1,9 @@
 // Carregamento com o nome da marca: "Sublime" se desenha pelo contorno, se preenche e some, em
 // loop. Sem movimento (prefers-reduced-motion), fica parado e preenchido.
-// variant: "page" (tela inteira, na entrada no app), "section" (no lugar de uma lista ou tela) ou
-// "compact" (só o nome, pequeno). label: o que o leitor de tela lê (ex: "Carregando pacientes...")
+// Só na entrada do app (tela cheia, antes de haver layout); dentro das telas, o carregamento é o
+// skeleton (Skeleton, e o isLoading do DataTable), no formato do conteúdo.
+// variant: "page" (tela inteira, na entrada no app), "section" ou "compact" (só o nome, pequeno).
+// label: o que o leitor de tela lê
 import styles from "./PageLoader.module.css";
 
 export function PageLoader({ variant = "page", label = "Carregando", className }) {

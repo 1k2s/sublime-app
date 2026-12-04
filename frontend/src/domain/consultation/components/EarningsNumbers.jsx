@@ -2,7 +2,7 @@
 // realizados, com a quantidade), as faltas cobradas à parte e o repasse total.
 // stacked: dois em cima e o repasse total embaixo, na largura toda (o ADMIN, com a lista dos
 // prestadores ao lado); sem ele, os três numa linha (o PROVIDER)
-import { PageLoader } from "@/shared/components/PageLoader";
+import { Skeleton, SkeletonStatus } from "@/shared/components/Skeleton";
 import { formatCurrency } from "@/shared/utils/money";
 import { formatAttendedCount, formatChargedAbsenceCount } from "../display/earningsLabels";
 import styles from "./EarningsNumbers.module.css";
@@ -21,39 +21,37 @@ export function EarningsNumbers({ earnings, isLoading = false, errorMessage, sta
     );
   }
 
-  if (isLoading || !earnings) {
-    return (
-      <div className={classes}>
-        <PageLoader variant="compact" label="Carregando o rendimento do período..." className={styles.loading} />
-      </div>
-    );
-  }
+  const isPending = isLoading || !earnings;
+  // Carregando: os cards de verdade, com o valor e o detalhe em bloco
+  const loading = <Skeleton width="62%" height={24} radius={8} className={styles.valueSkeleton} />;
+  const loadingDetail = <Skeleton width="48%" height={10} className={styles.detailSkeleton} />;
 
   const tiles = [
     {
       key: "payout",
       caption: "Rendimento",
-      value: formatCurrency(earnings.payoutTotal),
-      detail: formatAttendedCount(earnings.consultationCount),
+      value: isPending ? loading : formatCurrency(earnings.payoutTotal),
+      detail: isPending ? loadingDetail : formatAttendedCount(earnings.consultationCount),
       highlighted: true,
     },
     {
       key: "absences",
       caption: "Faltas cobradas",
-      value: formatCurrency(earnings.chargedAbsencePayoutTotal),
-      detail: formatChargedAbsenceCount(earnings.chargedAbsenceCount),
+      value: isPending ? loading : formatCurrency(earnings.chargedAbsencePayoutTotal),
+      detail: isPending ? loadingDetail : formatChargedAbsenceCount(earnings.chargedAbsenceCount),
     },
     {
       key: "total",
       caption: "Repasse total",
-      value: formatCurrency(earnings.totalPayout),
+      value: isPending ? loading : formatCurrency(earnings.totalPayout),
       detail: "rendimento + faltas cobradas",
       wide: true,
     },
   ];
 
   return (
-    <div className={classes} aria-live="polite">
+    <div className={classes} aria-live="polite" aria-busy={isPending || undefined}>
+      {isPending && <SkeletonStatus label="Carregando o rendimento do período..." />}
       {tiles.map((tile) => (
         <div key={tile.key} className={[styles.tile, tile.wide && styles.wide].filter(Boolean).join(" ")}>
           <span className={styles.caption}>{tile.caption}</span>

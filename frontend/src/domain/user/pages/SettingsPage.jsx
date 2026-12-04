@@ -2,7 +2,7 @@
 import { useAuth } from "@/domain/auth/context/useAuth";
 import { Card } from "@/shared/components/Card";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { PageLoader } from "@/shared/components/PageLoader";
+import { SkeletonForm } from "@/shared/components/Skeleton";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import { useMe, useUpdateMe } from "../api/useMe";
 import { AccountSummary } from "../components/AccountSummary";
@@ -36,7 +36,7 @@ export function SettingsPage() {
       <Card className={styles.card}>
         {isLoading && (
           <div className={styles.state}>
-            <PageLoader variant="section" label="Carregando seus dados..." />
+            <SkeletonForm fields={3} label="Carregando seus dados..." />
           </div>
         )}
         {isError && <p className={[styles.state, styles.message].join(" ")}>{error.message}</p>}

@@ -1,0 +1,68 @@
+/* Bloco do carregamento: o cinza-azulado do menu, com uma onda de brilho só para a tela toda (o
+   degradê preso à janela, background-attachment: fixed): todos os blocos acendem juntos, como uma
+   luz passando, e a tela parece uma só carregando. Onde o fixed não vale (ex: dentro de um elemento
+   com transform), cada bloco tem o próprio brilho, no mesmo ritmo */
+.block {
+  display: block;
+  max-width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--menu-bg) 30%, #f5f9fa 50%, var(--menu-bg) 70%) fixed;
+  background-size: 200vw 100%;
+  animation: wave 2s linear infinite;
+}
+
+@keyframes wave {
+  from {
+    background-position: 200vw 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Linhas de texto: a última mais curta, como um parágrafo */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* O anel (gráfico de rosca): um círculo com o meio vazado */
+.ring {
+  border-radius: 50%;
+  mask: radial-gradient(circle, transparent 58%, #000 59%);
+}
+
+/* Texto só para o leitor de tela ("Carregando pacientes...") */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Sem movimento: os blocos ficam parados */
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}
+
+/* Formulário: os campos um embaixo do outro, cada um com o rótulo em cima */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

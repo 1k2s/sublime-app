@@ -1,9 +1,10 @@
-// Mensagem no lugar de uma lista ou tabela, na ordem: carregando (o PageLoader, com o texto de
-// loading para o leitor de tela), erro da API, o filtro escondeu todos os registros (hasRecords)
+// Mensagem no lugar de uma lista ou tabela, na ordem: carregando (linhas em skeleton, com o texto
+// de loading para o leitor de tela; tabela carregando usa o isLoading do DataTable, que já mostra as
+// colunas), erro da API, o filtro escondeu todos os registros (hasRecords)
 // ou nada cadastrado. Cada tela passa os textos com o nome do que lista (messages: loading,
 // error, filtered, empty, emptyHint)
 import { Card } from "./Card";
-import { PageLoader } from "./PageLoader";
+import { SkeletonLines } from "./Skeleton";
 import styles from "./ListMessage.module.css";
 
 function pickMessage({ isError, hasRecords, messages }) {
@@ -17,8 +18,8 @@ export function ListMessage({ isLoading = false, isError = false, hasRecords = f
 
   if (isLoading) {
     return (
-      <Card className={cardClass}>
-        <PageLoader variant="section" label={messages.loading} />
+      <Card className={[styles.loading, className].filter(Boolean).join(" ")}>
+        <SkeletonLines lines={4} label={messages.loading} />
       </Card>
     );
   }

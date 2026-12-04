@@ -67,10 +67,6 @@ export function AccountPaymentsTab({
 }) {
   const [confirming, setConfirming] = useState(null);
 
-  if (isLoading || isError || payments.length + transfers.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={false} messages={MESSAGES} />;
-  }
-
   function confirmDeactivate() {
     onDeactivate?.(confirming);
     setConfirming(null);
@@ -158,6 +154,17 @@ export function AccountPaymentsTab({
         ),
     },
   ];
+
+  if (isLoading) {
+    return (
+      <div className={styles.payments}>
+        <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} compact className={styles.table} />
+      </div>
+    );
+  }
+  if (isError || payments.length + transfers.length === 0) {
+    return <ListMessage isError={isError} hasRecords={false} messages={MESSAGES} />;
+  }
 
   return (
     <div className={styles.payments}>

@@ -21,10 +21,6 @@ export function PatientTable({
   selectedPatientId = null,
   onViewDetails,
 }) {
-  if (isLoading || isError || patients.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
-  }
-
   const columns = [
     { key: "name", header: "Nome", cell: (patient) => patient.name },
     { key: "cpf", header: "CPF", cell: (patient) => (patient.cpf ? maskCpf(patient.cpf) : "--") },
@@ -33,6 +29,7 @@ export function PatientTable({
     {
       key: "status",
       header: "Status",
+      skeleton: "badge",
       cell: (patient) => (
         <Badge variant={patient.active ? "active" : "inactive"}>{patient.active ? "Ativo" : "Inativo"}</Badge>
       ),
@@ -41,6 +38,7 @@ export function PatientTable({
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (patient) => (
         <IconButton label={`Ver ou editar ${patient.name}`} title="Ver / Editar" onClick={() => onViewDetails?.(patient)}>
           <Pencil size={16} />
@@ -48,6 +46,11 @@ export function PatientTable({
       ),
     },
   ];
+
+  if (isLoading) return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} />;
+  if (isError || patients.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
+  }
 
   // A linha inteira abre o detalhe; a linha aberta fica marcada
   return (

@@ -33,18 +33,6 @@ export function ContractTable({
   onViewDetails,
   className,
 }) {
-  if (isLoading || isError || contracts.length === 0) {
-    return (
-      <ListMessage
-        isLoading={isLoading}
-        isError={isError}
-        hasRecords={hasRecords}
-        messages={MESSAGES}
-        className={className}
-      />
-    );
-  }
-
   const columns = [
     {
       key: "patient",
@@ -66,6 +54,7 @@ export function ContractTable({
     },
     {
       key: "value",
+      skeleton: "lines",
       header: "Valor",
       align: "right",
       cell: (contract) => (
@@ -80,6 +69,7 @@ export function ContractTable({
     {
       key: "status",
       header: "Status",
+      skeleton: "badge",
       cell: (contract) => {
         const status = getContractStatus(contract);
         return <Badge variant={status.badge}>{status.label}</Badge>;
@@ -89,6 +79,7 @@ export function ContractTable({
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (contract) => (
         <IconButton
           label={`Ver contrato de ${contract.patientName ?? "paciente"}`}
@@ -100,6 +91,13 @@ export function ContractTable({
       ),
     },
   ];
+
+  if (isLoading) {
+    return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} className={className} />;
+  }
+  if (isError || contracts.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} className={className} />;
+  }
 
   // A linha inteira abre o detalhe (o botão do olho continua, para o teclado; o clique nele também
   // chega à linha, e abre o mesmo detalhe)

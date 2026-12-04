@@ -22,10 +22,6 @@ export function ProviderTable({
   selectedProviderId = null,
   onViewDetails,
 }) {
-  if (isLoading || isError || providers.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
-  }
-
   const columns = [
     { key: "name", header: "Nome", cell: (provider) => provider.name },
     { key: "email", header: "E-mail", cell: (provider) => provider.email || "--" },
@@ -43,6 +39,7 @@ export function ProviderTable({
     {
       key: "status",
       header: "Status",
+      skeleton: "badge",
       cell: (provider) => (
         <Badge variant={provider.active ? "active" : "inactive"}>{provider.active ? "Ativo" : "Inativo"}</Badge>
       ),
@@ -51,6 +48,7 @@ export function ProviderTable({
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (provider) => (
         <IconButton
           label={`Ver ou editar ${provider.name}`}
@@ -62,6 +60,11 @@ export function ProviderTable({
       ),
     },
   ];
+
+  if (isLoading) return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} />;
+  if (isError || providers.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
+  }
 
   // A linha inteira abre o detalhe; a linha aberta fica marcada
   return (
