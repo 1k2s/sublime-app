@@ -68,7 +68,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/users/me").hasAnyRole(ADMIN, PROVIDER)
                 // PATIENT: só as leituras da própria conta no app (o paciente vem do token, no
                 // service). Também rota a rota
-                .requestMatchers(HttpMethod.GET, "/api/me/account", "/api/me/sessions", "/api/me/payments")
+                .requestMatchers(HttpMethod.GET, "/api/me/account", "/api/me/sessions", "/api/me/payments",
+                        "/api/me/contracts/{id:\\d+}/installments")
                         .hasRole(PATIENT)
                 // Todo o resto: só ADMIN. Esquecer de configurar um endpoint nega o acesso,
                 // nunca o abre

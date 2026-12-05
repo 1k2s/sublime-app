@@ -25,6 +25,12 @@
   font-size: 12px;
 }
 
+/* A etiqueta do destino, do tamanho do texto, sem esticar na coluna */
+.destination {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 /* O pagamento inativado: apagado, com a data e o bruto riscados */
 .off td {
   opacity: 0.6;

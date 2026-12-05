@@ -1,0 +1,93 @@
+/* A moldura das células da conta (AccountCells), com as fileiras da situação dentro */
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-frame-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.title {
+  padding: 12px 20px 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.detail {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.amount {
+  color: var(--color-title);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.negative {
+  color: var(--color-danger);
+}
+
+.warning {
+  color: var(--color-warning-text);
+}
+
+.positive {
+  color: var(--color-change-text);
+}
+
+/* O rodapé claro: a próxima parcela e o "Ver parcelas" */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-frame-bg);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.footer strong {
+  color: var(--color-title);
+}
+
+/* "Ver parcelas": um link, que troca de aba */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--color-primary-strong);
+}

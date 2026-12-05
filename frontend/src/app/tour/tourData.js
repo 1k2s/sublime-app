@@ -155,7 +155,8 @@ const CONTRACTS = [
     paidInstallments: 0,
     usedSessions: [0],
   },
-  // O da demonstração ao vivo: 12 sessões, 3 parcelas, a 1ª paga e 6 sessões feitas (devendo)
+  // O da demonstração ao vivo: 12 sessões, 3 parcelas, a 1ª paga e 6 sessões feitas (usou mais do que
+  // pagou, mas em dia: a 2ª parcela não venceu)
   {
     patient: "Rafael Almeida Souza",
     plan: "Evolução",
@@ -292,14 +293,25 @@ function getContractStatus({ contract, balance }, today) {
   return balance === 0 ? "CLOSED" : "EXPIRED";
 }
 
-function getAccountStatus(accounts) {
-  if (accounts.some(({ overdue }) => overdue.length > 0)) return "LATE";
-  if (accounts.some(({ balance }) => balance < 0)) return "OWING";
-  return accounts.some(({ balance }) => balance > 0) ? "CREDIT" : "UP_TO_DATE";
+// A situação de uma conta, como a do backend (PatientSituation): no contrato vigente, o em atraso (as
+// parcelas vencidas); no terminado, o saldo (devendo ou com crédito). Os exemplos não têm sessão fora
+// do contrato nem avulso, então não há "em aberto". [{ kind, amount }]
+function situationOf(account, today) {
+  const { contract, balance, overdue } = account;
+  if (contract.active && contract.endDate >= today) {
+    return overdue.length > 0 ? [{ kind: "LATE", amount: sumMoney(overdue.map(({ value }) => value)) }] : [];
+  }
+  if (balance < 0) return [{ kind: "OWING", amount: -balance }];
+  return balance > 0 ? [{ kind: "CREDIT", amount: balance }] : [];
 }
 
+// Os casos na ordem da prioridade (o primeiro é o status do paciente)
+const SITUATION_KINDS = ["LATE", "OWING", "OPEN", "CREDIT"];
+
 // A linha de um paciente na lista do Financeiro (AccountListItemResponseDTO)
-function toAccountRow(patient, accounts) {
+function toAccountRow(patient, accounts, today) {
+  const situation = accounts.flatMap((account) => situationOf(account, today));
+  const situationKinds = SITUATION_KINDS.filter((kind) => situation.some((item) => item.kind === kind));
   const overdue = accounts.flatMap((account) => account.overdue);
   const overdueAmount = sumMoney(overdue.map(({ value }) => value));
   const byDate = (first, second) => first.dueDate.localeCompare(second.dueDate);
@@ -319,7 +331,9 @@ function toAccountRow(patient, accounts) {
     due: sumMoney(accounts.map((account) => account.due)),
     paid: sumMoney(accounts.map((account) => account.paid)),
     balance: sumMoney(accounts.map((account) => account.balance)),
-    status: getAccountStatus(accounts),
+    receivable: sumMoney(situation.filter(({ kind }) => kind !== "CREDIT").map(({ amount }) => amount)),
+    situationKinds,
+    status: situationKinds[0] ?? "UP_TO_DATE",
     hasOverdue: overdue.length > 0,
     overdueCount: overdue.length,
     overdueAmount,
@@ -331,12 +345,13 @@ function toAccountRow(patient, accounts) {
   };
 }
 
-// Os atrasados, do vencimento mais antigo; os devendo, do maior saldo devedor; os outros, por nome
+// Os em atraso, do vencimento mais antigo; os devendo e os em aberto, do maior a receber; os outros,
+// por nome
 function compareAccountRows(first, second) {
-  const rank = ({ status }) => ["LATE", "OWING"].indexOf(status) + 1 || 3;
+  const rank = ({ status }) => ["LATE", "OWING", "OPEN"].indexOf(status) + 1 || 4;
   if (rank(first) !== rank(second)) return rank(first) - rank(second);
   if (first.status === "LATE") return first.oldestOverdueDate.localeCompare(second.oldestOverdueDate);
-  if (first.status === "OWING") return first.balance - second.balance;
+  if (first.status === "OWING" || first.status === "OPEN") return second.receivable - first.receivable;
   return first.patientName.localeCompare(second.patientName, "pt-BR");
 }
 
@@ -533,7 +548,7 @@ export function createTourData(now = new Date()) {
         .map(({ account }) => account)
         .filter(({ contract, balance }) => contract.patientId === patient.id && (contract.active || balance !== 0))
         .sort((first, second) => second.contract.startDate.localeCompare(first.contract.startDate));
-      return accounts.length > 0 ? [toAccountRow(patient, accounts)] : [];
+      return accounts.length > 0 ? [toAccountRow(patient, accounts, today)] : [];
     }).sort(compareAccountRows);
   }
 

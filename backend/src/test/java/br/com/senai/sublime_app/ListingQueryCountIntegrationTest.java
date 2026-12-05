@@ -191,6 +191,8 @@ class ListingQueryCountIntegrationTest {
         pay(patientId, amended, "668.00");
         long sessionsBefore = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findSessions(me));
         long paymentsBefore = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findPayments(me));
+        long installmentsBefore = QueryCounter.countQueries(entityManagerFactory,
+                () -> myAccountService.findInstallments(me, contractId));
 
         for (int day = 9; day >= 5; day--) {
             launch(patientId, amended, today.minusDays(day));
@@ -202,9 +204,12 @@ class ListingQueryCountIntegrationTest {
         pay(patientId, null, "167.00");
         long sessionsAfter = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findSessions(me));
         long paymentsAfter = QueryCounter.countQueries(entityManagerFactory, () -> myAccountService.findPayments(me));
+        long installmentsAfter = QueryCounter.countQueries(entityManagerFactory,
+                () -> myAccountService.findInstallments(me, contractId));
 
         assertThat(sessionsAfter).isEqualTo(sessionsBefore);
         assertThat(paymentsAfter).isEqualTo(paymentsBefore);
+        assertThat(installmentsAfter).isEqualTo(installmentsBefore);
         assertThat(myAccountService.findSessions(me)).hasSize(9);
         assertThat(myAccountService.findPayments(me)).hasSize(3);
     }
@@ -225,7 +230,7 @@ class ListingQueryCountIntegrationTest {
 
     private void pay(Long patientId, Long contractId, String amount) {
         paymentService.register(new PaymentRequestDTO(patientId, contractId, new BigDecimal(amount),
-                new BigDecimal(amount), null, today, PaymentMethod.PIX), admin);
+                new BigDecimal(amount), null, today, PaymentMethod.PIX, null), admin);
     }
 
     // Contrato com R$ 668,00 pagos, um atendimento e um aditivo, com um atendimento na versão nova
@@ -234,7 +239,7 @@ class ListingQueryCountIntegrationTest {
         Long contractId = contractService.create(new ContractRequestDTO(patient, null, plan("Evolução").getId(),
                 today.minusDays(30), PaymentMethod.PIX, 3, null, List.of(rpgItem()), null)).id();
         paymentService.register(new PaymentRequestDTO(patient, contractId, new BigDecimal("668.00"),
-                new BigDecimal("668.00"), null, today, PaymentMethod.PIX), admin);
+                new BigDecimal("668.00"), null, today, PaymentMethod.PIX, null), admin);
         launch(patient, contractId, today.minusDays(10));
         Long amended = contractService.amend(contractId, new ContractAmendmentRequestDTO(null, PaymentMethod.PIX, 1,
                 null, null, List.of(rpgItem(), chiropracticItem()))).id();

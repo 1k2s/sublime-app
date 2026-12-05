@@ -50,12 +50,12 @@ class ContractAccountTest {
     }
 
     @Test
-    @DisplayName("6 sessões e R$ 668,00 pagos: saldo devedor de R$ 334,00")
-    void owing() {
+    @DisplayName("6 sessões e R$ 668,00 pagos: saldo de atendimentos − R$ 334,00, mas em dia (a 2ª parcela não venceu)")
+    void consumedAheadIsUpToDate() {
         ContractAccount account = ContractAccount.of(data.anaContract(), data.rpgSessions(6), money("668.00"), START);
 
         assertThat(account.balance()).isEqualByComparingTo("-334.00");
-        assertThat(account.status()).isEqualTo(AccountStatus.OWING);
+        assertThat(account.status()).isEqualTo(AccountStatus.UP_TO_DATE);
     }
 
     @Test
@@ -125,7 +125,7 @@ class ContractAccountTest {
     }
 
     @Test
-    @DisplayName("Pago acima do valor parcelado: as parcelas não passam de pagas; o excedente é saldo credor")
+    @DisplayName("Pago acima do valor parcelado: as parcelas não passam de pagas; o excedente é saldo credor, e o vigente fica em dia")
     void paidAboveInstallmentBase() {
         ContractAccount account = ContractAccount.of(data.anaContract(), data.rpgSessions(4), money("2500.00"),
                 START);
@@ -135,7 +135,8 @@ class ContractAccountTest {
             assertThat(installment.paid().amount()).isEqualByComparingTo(installment.value().amount());
         });
         assertThat(account.balance()).isEqualByComparingTo("1832.00");
-        assertThat(account.status()).isEqualTo(AccountStatus.CREDIT);
+        // No contrato vigente, a situação só tem o em atraso e o em aberto (ver PatientSituation)
+        assertThat(account.status()).isEqualTo(AccountStatus.UP_TO_DATE);
         assertThat(account.suggestions()).isEmpty();
     }
 
@@ -210,13 +211,13 @@ class ContractAccountTest {
     }
 
     @Test
-    @DisplayName("Parcelas quitadas, 2 sessões além: só o saldo devedor")
-    void onlyBalanceDue() {
+    @DisplayName("Parcelas quitadas, 2 sessões além: só as sessões em aberto (o saldo devedor tem o mesmo valor)")
+    void onlyOpenSessions() {
         ContractAccount account = ContractAccount.of(data.anaContract(), data.rpgSessions(14), money("2004.00"),
                 START);
 
         assertThat(account.suggestions()).extracting(PaymentSuggestion::type)
-                .containsExactly(PaymentSuggestion.Type.BALANCE_DUE);
+                .containsExactly(PaymentSuggestion.Type.OPEN_SESSIONS);
         assertThat(account.suggestions().getFirst().amount().amount()).isEqualByComparingTo("334.00");
     }
 

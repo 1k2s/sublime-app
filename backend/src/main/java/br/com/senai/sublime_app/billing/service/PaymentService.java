@@ -48,7 +48,7 @@ public class PaymentService {
         UserEntity registeredBy = userRepository.getReferenceById(currentUser.userId());
         PaymentEntity payment = new PaymentEntity(patient, contract, registeredBy, Money.of(dto.amount()),
                 Money.of(dto.netAmount()), dto.cardInstallmentsOrOne(), dto.paidAt(), dto.paymentMethod(),
-                LocalDate.now());
+                dto.destinationOrDefault(), LocalDate.now());
         return PaymentResponseDTO.fromEntity(paymentRepository.save(payment));
     }
 

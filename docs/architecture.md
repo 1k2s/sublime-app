@@ -25,6 +25,11 @@
   - [Estilo](#estilo)
   - [Rotas e sessão](#rotas-e-sessão)
   - [Convenções de nomes](#convenções-de-nomes)
+- [App do paciente](#app-do-paciente)
+  - [Stack do app](#stack-do-app)
+  - [Pastas do app](#pastas-do-app)
+  - [Sessão no app](#sessão-no-app)
+  - [Telas e estilo do app](#telas-e-estilo-do-app)
 
 ## Sobre o projeto
 
@@ -32,13 +37,15 @@ Sistema de controle de atendimento e repasse de honorários para a clínica Subl
 Fisioterapia. Serve dois propósitos: entregar um sistema de negócio funcional e
 funcionar como exercício prático de arquitetura de software e inglês técnico.
 
-**Stack:** Java + Spring Boot (monolito modular), MySQL, React + Vite. Versões, setup e
-ambiente: [`development.md`](development.md). Fases, estado atual e próximos
-passos: [`roadmap.md`](roadmap.md).
+**Stack:** Java + Spring Boot (monolito modular), MySQL, React + Vite (o sistema web da equipe)
+e React Native + Expo (o app do paciente). Versões, setup e ambiente:
+[`development.md`](development.md). Fases, estado atual e próximos passos:
+[`roadmap.md`](roadmap.md).
 
-Este documento cobre os dois lados: as seções a seguir descrevem o **backend** e as
-convenções do projeto inteiro (como a convenção de idioma), e a seção
-[Frontend](#frontend), no fim, descreve o front.
+Este documento cobre os três lados: as seções a seguir descrevem o **backend** e as
+convenções do projeto inteiro (como a convenção de idioma); a seção [Frontend](#frontend)
+descreve o web; e a seção [App do paciente](#app-do-paciente), no fim, o que o app tem de
+diferente do web.
 
 ## Convenção de idioma (importante, sempre seguir)
 
@@ -306,8 +313,14 @@ módulo `auth`.
   fim, o `ActiveUserTokenValidator`: o usuário do token precisa existir, estar ativo, sem
   primeiro acesso pendente e com o mesmo perfil do token (uma consulta por chave
   primária). Se não, 401: inativar, mudar o perfil ou redefinir a senha corta a sessão.
-- **Perfis:** a claim `roles` vira as autoridades `ROLE_ADMIN` / `ROLE_PROVIDER`, usadas
-  pelo `hasRole(...)` / `hasAnyRole(...)` do `SecurityConfig`.
+- **Perfis:** a claim `roles` vira as autoridades `ROLE_ADMIN` / `ROLE_PROVIDER` /
+  `ROLE_PATIENT`, usadas pelo `hasRole(...)` / `hasAnyRole(...)` do `SecurityConfig`.
+- **O paciente (`PATIENT`)** usa só o login, o primeiro acesso e as leituras da própria conta
+  (`GET /api/me/...`, com `hasRole(PATIENT)`, rota a rota); todo o resto cai no `anyRequest` do
+  `ADMIN`. **O paciente sai do token, nunca da URL**
+  ([ADR 0056](adr/0056-leituras-do-paciente-presas-ao-token.md)): o controller recebe o
+  `CurrentUser`, e o service acha o paciente ligado a ele. Ver "As leituras do app" em `Payment`,
+  no [`domain-model.md`](domain-model.md).
 - **Autorização por perfil ([ADR 0026](adr/0026-acesso-por-perfil-centralizado.md)),** em
   duas camadas:
   - **Endpoint (`SecurityConfig`):** uma tabela única, rota a rota e sem curinga (o
@@ -332,7 +345,8 @@ módulo `auth`.
   em `/api/**`). Nos ambientes no ar não há CORS: o front e a API saem do mesmo endereço, pelo
   porteiro (o Caddy), e o backend lê o `X-Forwarded-Proto` para saber que a chamada veio por
   `https` (ver "Homologação (VPS)" no [`development.md`](development.md) e o
-  [ADR 0053](adr/0053-homologacao-com-caddy-e-imagens-no-ghcr.md)).
+  [ADR 0053](adr/0053-homologacao-com-caddy-e-imagens-no-ghcr.md)). O app do paciente não passa
+  pelo CORS: quem aplica o CORS é o navegador, e o app nativo chama a API direto.
 - **Segredos** (`JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) nunca no git: vêm do
   `backend/.env` local ou das variáveis de ambiente (ver
   [`development.md`](development.md)). Sem `JWT_SECRET` válido (32 bytes ou mais), a
@@ -639,7 +653,7 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
     além do contratado; o pagamento inativado).
   - **Dentro de um modal** (ex: as abas da conta no Financeiro): a mesma `DataTable`, num painel
     de altura fixa, rolando por dentro com o cabeçalho parado.
-- **Filtros com a contagem:** `FilterPills` com o `count` de cada opção (ex: "Atrasados 3", no
+- **Filtros com a contagem:** `FilterPills` com o `count` de cada opção (ex: "Em atraso 2", no
   Financeiro), contado na lista inteira por uma função pura do módulo (`countAccounts`).
 - **Estados da tabela pelo `ListMessage`** (`shared/components`): carregando, erro da API, o
   filtro escondeu todos (`hasRecords`: a lista inteira não está vazia) ou nada cadastrado.
@@ -801,8 +815,12 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
   mesmo tempo, só em navegadores diferentes ou numa janela anônima.
 - **Tela inicial por perfil:** a rota `/` (`HomeRedirect`) leva o `ADMIN` a `/patients` e o
   `PROVIDER` a `/consultations` (`homePath` de cada papel, lido pelo `getHomePath`).
-- Os papéis ficam em `domain/auth/roles.js` (`ADMIN` e `PROVIDER`); o valor de cada um
-  precisa ser idêntico ao enum `Role` do backend.
+- Os papéis ficam em `domain/auth/roles.js` (`ADMIN`, `PROVIDER` e `PATIENT`); o valor de cada
+  um precisa ser idêntico ao enum `Role` do backend. Os da equipe (`STAFF_ROLES`) são os que a
+  tela de Usuários cria e altera.
+- **O web não abre para o `PATIENT`:** o login (e o primeiro acesso) de um paciente não abre a
+  sessão e mostra que o acesso é pelo app (`isPatientRole`, na `LoginPage`). Ver "Acesso ao app"
+  em `Patient`, no [`domain-model.md`](domain-model.md).
 - A tela de login tem só e-mail e senha: não há "criar conta" nem botão manual de
   primeiro acesso. Usuários são criados pelo admin (`POST /api/users`), com senha
   provisória; no login com a senha provisória, a tela troca sozinha para o formulário de
@@ -819,3 +837,91 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
 - Componentes e pages: `PascalCase.jsx`, com o `.module.css` de mesmo nome.
 - Hooks: começam com `use`.
 - Demais arquivos: `camelCase.js`.
+
+## App do paciente
+
+O app em que o paciente consulta a própria conta (`mobile/`), só de leitura
+([ADR 0054](adr/0054-app-do-paciente-com-expo.md)). Segue os **mesmos princípios do web** (seção
+[Frontend](#frontend)): o backend é a fonte da verdade (o app não calcula saldo, situação nem
+número de sessão, e mostra o que a API resolve), os mesmos domínios e nomes do backend, a
+autorização é da API e o dinheiro não é calculado no app. Esta seção cobre só o que é diferente.
+Como rodar: "App do paciente" no [`development.md`](development.md). O que o paciente lê e as
+regras: "Acesso ao app" em `Patient` e "As leituras do app" em `Payment`, no
+[`domain-model.md`](domain-model.md).
+
+### Stack do app
+
+| Tema | Escolha |
+|---|---|
+| Base | Expo (SDK 58) e React Native, em JavaScript, como o web; roda pelo Expo Go, sem build de loja (a publicação nas lojas está no [`roadmap.md`](roadmap.md)) |
+| Rotas | `expo-router` (rotas por arquivo, em `src/app/`) |
+| Dados do servidor | TanStack Query, como o web |
+| Formulários | React Hook Form + Zod, como o web |
+| HTTP | Axios, num cliente único (`shared/http/apiClient.js`), com a URL do `EXPO_PUBLIC_API_URL` |
+| Sessão | `expo-secure-store` (o cofre do celular) |
+| Estilo | `StyleSheet` do React Native com os tokens do `shared/theme/theme.js` (as cores e as medidas do web) |
+| Ícones e fonte | `@expo/vector-icons` (Ionicons) e a Cormorant Garamond do logo |
+
+**As dependências entram sempre por `npx expo install`**, que escolhe a versão compatível com o
+SDK; o `npm install` direto pode trazer uma versão que o Expo Go não roda.
+
+### Pastas do app
+
+A mesma organização do web e do backend (`app`, `domain`, `shared`), com o alias `@/` para `src/`
+(`jsconfig.json`):
+
+```
+mobile/src/
+├── app/                     # as rotas (expo-router): um arquivo por tela, só monta a tela do domínio
+│   ├── _layout.jsx          # a fonte, o TanStack Query, a sessão e as rotas protegidas
+│   ├── login.jsx · first-access.jsx
+│   └── (app)/               # só com sessão; o contrato escolhido vale para tudo aqui dentro
+│       ├── (tabs)/          # Início, Sessões, Financeiro e Contratos, com a barra flutuante
+│       ├── payments.jsx     # "Ver todos" os pagamentos, por cima das abas
+│       └── contract/[id].jsx  # o detalhe do contrato
+├── domain/                  # um por módulo do backend que o app lê
+│   ├── auth/                # o login, o primeiro acesso e a sessão
+│   ├── account/             # a conta: Início, Financeiro, Contratos e o contrato escolhido
+│   ├── sessions/
+│   └── payments/
+└── shared/                  # http/, theme/, components/ e utils/ (data, dinheiro, período)
+```
+
+Dentro de um domínio, as mesmas pastas do web: `api/` (uma função por endpoint e o hook do
+TanStack Query), `components/`, `display/` (rótulos e cores do que a API manda), `utils/`
+(funções puras da tela, como os filtros), `context/` e `schemas/`; as telas ficam em `screens/` (o
+`pages/` do web), e os arquivos de `src/app/` só as montam. Telas e componentes nunca usam o
+`apiClient` direto.
+
+### Sessão no app
+
+- **O token fica no cofre do celular** (`expo-secure-store`: o Keychain do iPhone, o Keystore do
+  Android), e não no armazenamento comum: ele dá acesso a dados de saúde. A sessão é lida uma
+  vez, ao abrir o app, e restaurada só se o token ainda vale (8h, como no web).
+- **As rotas protegidas** (`Stack.Protected`, no `_layout` da raiz): sem sessão, só o login e o
+  primeiro acesso existem; com sessão, só o grupo `(app)`. O `expo-router` troca sozinho quando a
+  sessão muda.
+- **Só o `PATIENT` entra:** o login de alguém da equipe é recusado no app (`isPatientSession`), e
+  a equipe usa o web.
+- **O primeiro acesso** é o mesmo fluxo do web: o login com a senha provisória leva à definição da
+  senha. O e-mail e a provisória ficam só na memória entre as duas telas (nunca na rota nem no
+  cofre).
+- **A sessão termina** ao sair (com a confirmação do sistema, "Sair do app?") e num 401 da API;
+  ao sair, o cache do TanStack Query é limpo.
+- **Sem refresh token:** com o token vencido, o paciente entra de novo com o e-mail e a senha.
+
+### Telas e estilo do app
+
+- **O contrato acompanhado** (`SelectedContractContext`): começa no vigente, muda pela aba
+  Contratos e vale para as abas, para o "Ver todos" dos pagamentos e para o detalhe.
+- **Os estados de uma leitura** (carregando, erro com "Tentar de novo" e vazio) pelo
+  `QueryState` (`shared/components`), iguais em todas as telas, como o `ListMessage` do web.
+- **Os rótulos e as cores** da situação, dos status e das etiquetas são os do web (os mesmos textos
+  para a mesma regra).
+- **Os componentes de formulário** (`TextField`, `PasswordField` com o olho para mostrar a senha,
+  `Button`) e os de tela (`HeaderScreen`, o cabeçalho verde; `FloatingTabBar`; `BottomSheet`, o
+  painel dos filtros) ficam em `shared/components`.
+- **As medidas e as cores pelo `theme.js`** (os tokens do web), e as sombras de cartão pelo
+  `cardShadow`/`raisedShadow` (o iOS e o Android desenham a sombra de jeitos diferentes).
+- **Os nomes:** telas e componentes em `PascalCase.jsx`; hooks com `use`; os outros em
+  `camelCase.js`. O estilo fica no próprio arquivo (`StyleSheet.create` no fim), sem CSS.

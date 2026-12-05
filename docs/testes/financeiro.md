@@ -39,43 +39,76 @@ O contrato padrão da massa: Evolução, RPG 60 min semanal = 12 × R$ 167,00 = 
       item não aparece, e `/billing` digitado leva à tela inicial dela.
 - [ ] **18 linhas**. Não aparecem: **Eduardo Lima Fonseca** (sem conta) e **Sofia Barbosa** (a
       beneficiária: o que ela usa fica na conta do pai).
-- [ ] **A ordem:**
-  1. Atrasados, da vencida mais antiga: Bruno (vencida há uns 40 dias), Juliana (há uns 15).
-  2. Devendo, do maior saldo devedor: Lucas, Marcos, Rafael, Thiago (−R$ 334,00 cada, por nome),
-     Diego (−R$ 220,00), Gustavo e Paulo (−R$ 167,00), Larissa (+R$ 114,00, ver a parte 2).
-  3. Os outros, por nome: Aline, Beatriz, Camila, Fernanda, Mariana, Patrícia, Renata, Ricardo.
+- [ ] **As colunas**, uma linha por célula e sem os avisos: Paciente (só o nome), Situação (um selo
+      por caso, ou "Em dia"), A receber ("—" quando zero), Saldo de atendimentos (pago − consumido,
+      **sem cor**) e Próximo vencimento.
+- [ ] **A ordem** (pela situação):
+  1. Em atraso, da vencida mais antiga: Bruno (vencida há uns 40 dias), Juliana (há uns 15).
+  2. Devendo (contrato terminado), do maior a receber: Marcos e Thiago (R$ 334,00 cada, por nome).
+  3. Em aberto, do maior a receber: Lucas (R$ 334,00), Diego e Larissa (R$ 220,00 cada, por nome),
+     Fernanda (R$ 132,00).
+  4. Os outros, por nome: Aline, Beatriz, Camila, Gustavo, Mariana, Patrícia, Paulo, Rafael,
+     Renata, Ricardo.
+- [ ] **A situação, o a receber e o saldo de atendimentos** de cada linha:
+
+  | Paciente | Situação | A receber | Saldo de atendimentos |
+  |---|---|---|---|
+  | Bruno | Em atraso | R$ 779,34 | + R$ 222,66 |
+  | Juliana | Em atraso | R$ 368,00 | − R$ 201,00 |
+  | Marcos | Devendo | R$ 334,00 | − R$ 334,00 |
+  | Thiago | Devendo | R$ 334,00 | − R$ 334,00 |
+  | Lucas | Em aberto | R$ 334,00 | − R$ 334,00 |
+  | Diego | Em aberto | R$ 220,00 | − R$ 220,00 |
+  | Larissa | Em aberto | R$ 220,00 | + R$ 114,00 |
+  | Fernanda | Em aberto | R$ 132,00 | + R$ 35,00 |
+  | Aline | Com crédito | — | + R$ 334,00 |
+  | Patrícia | Com crédito | — | + R$ 334,00 |
+  | Camila | Em dia | — | + R$ 1.169,00 |
+  | Ricardo | Em dia | — | + R$ 55,68 |
+  | Rafael | Em dia | — | − R$ 334,00 |
+  | Gustavo, Paulo | Em dia | — | − R$ 167,00 |
+  | Mariana, Beatriz, Renata | Em dia | — | R$ 0,00 |
+
+  O Rafael, o Gustavo e o Paulo usaram mais do que pagaram, mas nenhuma parcela venceu: **em dia**,
+  com o saldo de atendimentos negativo em cinza. O crédito de um contrato vigente (Camila, Ricardo)
+  também fica em dia; "Com crédito" é só de contrato terminado.
 - [ ] **Os filtros e a contagem** (um paciente pode estar em dois):
-  - Devendo (saldo negativo): **8** (Juliana, Lucas, Marcos, Rafael, Thiago, Diego, Gustavo, Paulo);
-  - Atrasados: **2** (Bruno, Juliana);
-  - Com crédito (saldo positivo): **7** (Bruno, Larissa, Aline, Camila, Fernanda, Patrícia, Ricardo).
-- [ ] **A coluna do próximo vencimento:**
-  - os atrasados em vermelho, com a quantidade e o total em atraso: Bruno, 2 parcelas, R$ 779,34;
-    Juliana, 1 parcela, R$ 368,00;
-  - os outros, a próxima e o valor. Ex: Mariana, daqui a uns 10 dias, R$ 668,00.
+  - Em atraso: **2** (Bruno, Juliana);
+  - Em aberto: **4** (Lucas, Diego, Larissa, Fernanda);
+  - Devendo: **2** (Marcos, Thiago);
+  - Com crédito: **2** (Aline, Patrícia).
+- [ ] **A coluna do próximo vencimento:** os em atraso em vermelho, com a data da mais antiga e
+      quantas são (Bruno, "· 2 vencidas"; Juliana, "· vencida"); os outros, só a data (ex: Mariana,
+      daqui a uns 10 dias); sem parcela a vencer, "—" (ex: Renata, Patrícia).
 - [ ] O clique na linha abre a conta e deixa a linha marcada. O paciente fica na URL
       (`?patientId=`): recarregue a página, e a conta continua aberta.
 
 ## 2. A conta: o Resumo
 
+Cada contrato tem quatro células (total do contrato, pago, consumido e **saldo de atendimentos**,
+sem cor) e, embaixo, a **faixa "Situação"**: uma fileira por caso (o selo, de onde vem e o valor) ou
+"Em dia", e no rodapé a próxima parcela e o "Ver parcelas". No cabeçalho da conta, o selo da
+situação, o mesmo da lista.
+
 | Paciente | O que conferir |
 |---|---|
-| **Mariana** (em dia) | consumido R$ 668,00 = pago; saldo R$ 0,00; "Em dia"; parcelas 1 de 3; 4 sessões de 12 na barra |
-| **Rafael** (devendo) | consumido R$ 1.002,00, pago R$ 668,00, saldo **−R$ 334,00 em vermelho**; nenhuma parcela vencida |
-| **Juliana** (atrasada) | "Atrasado"; aviso de parcela vencida (1, R$ 368,00); saldo −R$ 201,00 |
-| **Bruno** (atrasado com crédito) | saldo **+R$ 222,66 em azul**, mas "Atrasado": pagou parte, não a parcela combinada; 2 vencidas |
-| **Camila** (cartão 3x) | pago R$ 2.004,00 (100%); consumido R$ 835,00 (3 realizadas, 1 falta e 1 desmarcação fora do prazo: as três cobradas); saldo +R$ 1.169,00; parcelas 3 de 3 |
-| **Lucas** (além do contratado) | barra verde cheia até 12 e a **extensão laranja "+2 · R$ 334,00"**; aviso de sessões além do contratado; parcelas 3 de 3, saldo −R$ 334,00 |
-| **Fernanda** (de-para) | consumido R$ 633,00 (3 RPG + 1 Quiropraxia de R$ 132,00, fora do contrato); saldo +R$ 35,00 |
-| **Paulo** (titular) | consumido R$ 835,00 (3 sessões da Sofia + 2 dele); saldo −R$ 167,00 |
-| **Beatriz** (Grupo) | Trimestral; mensalidades vencidas R$ 1.140,71 = pago; o consumido não soma as aulas (nem a falta); aulas 12 de 26 |
-| **Gustavo** (aditivo) | "Evolução · Aditivo 1"; total R$ 3.588,00; a Quiropraxia marcada como **nova**; saldo −R$ 167,00 |
-| **Diego** (avulso) | só o avulso: devido R$ 440,00, pago R$ 220,00, saldo −R$ 220,00; aviso de avulso em aberto; nunca "Atrasado" |
-| **Larissa** (contrato + avulso) | duas contas: o contrato com **+R$ 334,00** e o avulso com **−R$ 220,00**; na lista, "Devendo" com +R$ 114,00 (a situação é conta a conta) |
-| **Thiago** (cancelado) | status **Cancelado**; aviso de contrato cancelado com saldo devedor (R$ 334,00); continua na conta |
-| **Patrícia** (vencido com crédito) | status **Vencido**; saldo +R$ 334,00; 3 de 3 pagas |
-| **Ricardo** (crédito aplicado) | o vigente em cima: pago R$ 890,68 (inclui o crédito de R$ 334,00), consumido R$ 835,00 (com 1 desmarcação fora do prazo), saldo +R$ 55,68; no fim, a seção **"Contratos encerrados (1)"** fechada, e ao abrir, o antigo com o crédito enviado e o saldo zero |
-| **Aline** (não cobrada) | Vencido; saldo +R$ 334,00, "Com crédito", **sem atraso** (a 3ª ficou em aberto, mas o contrato terminou) |
-| **Marcos** (vencido devendo) | Vencido; saldo −R$ 334,00, "Devendo"; sem atraso |
+| **Mariana** (em dia) | consumido R$ 668,00 = pago; saldo de atendimentos R$ 0,00; faixa **Em dia**; rodapé "1 de 3 pagas"; 4 sessões de 12 na barra |
+| **Rafael** (usou mais do que pagou) | consumido R$ 1.002,00, pago R$ 668,00, saldo de atendimentos **− R$ 334,00 em cinza**; faixa **Em dia** (nenhuma parcela venceu) |
+| **Juliana** (em atraso) | faixa **Em atraso − R$ 368,00 · parcela do contrato**; saldo de atendimentos − R$ 201,00; sem o aviso amarelo de parcela vencida (a faixa já mostra) |
+| **Bruno** (em atraso com saldo positivo) | saldo de atendimentos **+ R$ 222,66**, mas faixa **Em atraso − R$ 779,34**: pagou parte, não as parcelas combinadas |
+| **Camila** (cartão 3x) | pago R$ 2.004,00 (100%); consumido R$ 835,00 (3 realizadas, 1 falta e 1 desmarcação fora do prazo: as três cobradas); saldo de atendimentos + R$ 1.169,00; faixa **Em dia**; rodapé "3 de 3 parcelas pagas" |
+| **Lucas** (além do contratado) | barra verde cheia até 12 e a **extensão laranja "+2 · R$ 334,00"**; aviso de sessões além do contratado; faixa **Em aberto R$ 334,00 · além do contratado**; rodapé "3 de 3 parcelas pagas" |
+| **Fernanda** (de-para) | consumido R$ 633,00 (3 RPG + 1 Quiropraxia de R$ 132,00, fora do contrato); saldo de atendimentos + R$ 35,00, mas faixa **Em aberto R$ 132,00 · fora do contrato** (o pago foi para as parcelas) |
+| **Paulo** (titular) | consumido R$ 835,00 (3 sessões da Sofia + 2 dele); saldo de atendimentos − R$ 167,00; faixa **Em dia** |
+| **Beatriz** (Grupo) | Trimestral; mensalidades vencidas R$ 1.140,71 = pago; o consumido não soma as aulas (nem a falta); aulas 12 de 26; faixa **Em dia** |
+| **Gustavo** (aditivo) | "Evolução · Aditivo 1"; total R$ 3.588,00; a Quiropraxia marcada como **nova**; saldo de atendimentos − R$ 167,00; faixa **Em dia** |
+| **Diego** (avulso) | só o avulso: consumido R$ 440,00, pago R$ 220,00, saldo de atendimentos − R$ 220,00; faixa **Em aberto R$ 220,00 · sessão avulsa**; nunca "Em atraso" |
+| **Larissa** (contrato + avulso) | duas contas: o contrato com saldo de atendimentos + R$ 334,00 e faixa **Em dia**; o avulso com − R$ 220,00 e faixa **Em aberto R$ 220,00**; na lista, "Em aberto" (o crédito do contrato não paga o avulso: contas separadas) |
+| **Thiago** (cancelado) | status **Cancelado**; aviso de contrato cancelado com saldo devedor (R$ 334,00); faixa **Devendo − R$ 334,00 · saldo do contrato**; continua na conta |
+| **Patrícia** (vencido com crédito) | status **Vencido**; saldo de atendimentos + R$ 334,00; faixa **Com crédito R$ 334,00 · saldo do contrato**; 3 de 3 pagas |
+| **Ricardo** (crédito aplicado) | o vigente em cima: pago R$ 890,68 (inclui o crédito de R$ 334,00), consumido R$ 835,00 (com 1 desmarcação fora do prazo), saldo de atendimentos + R$ 55,68, faixa **Em dia**; no fim, a seção **"Contratos encerrados (1)"** fechada, e ao abrir, o antigo com o crédito enviado e o saldo zero |
+| **Aline** (não cobrada) | Vencido; saldo de atendimentos + R$ 334,00; faixa **Com crédito**, **sem atraso** (a 3ª ficou em aberto, mas o contrato terminou) |
+| **Marcos** (vencido devendo) | Vencido; saldo de atendimentos − R$ 334,00; faixa **Devendo − R$ 334,00**; sem atraso |
 | **Renata** (só encerrado) | só a seção de encerrados (o contrato terminou quitado): confira como a tela fica sem nenhum outro contrato |
 
 ## 3. A conta: Parcelas e Sessões
@@ -117,33 +150,45 @@ O contrato padrão da massa: Evolução, RPG 60 min semanal = 12 × R$ 167,00 = 
 
 1. **Registrar pagamento, as sugestões e a prévia** (Rafael):
    - abra o registrar: o contrato, e as sugestões "Parcela em aberto" (R$ 668,00), "Todas as
-     parcelas em aberto" (R$ 1.336,00), "Saldo devedor" (R$ 334,00) e "Outro valor";
+     parcelas em aberto" (R$ 1.336,00), "Saldo de atendimentos" (R$ 334,00) e "Outro valor". Sem
+     sessões em aberto, o "Outro valor" não pergunta para onde vai o valor;
    - troque a forma: o **"Parcelado em" só aparece no crédito**. Crédito 3x de R$ 668,00 com
      líquido R$ 641,28: a taxa (R$ 26,72 · 4,0%) e a previsão de recebimento nos 3 meses seguintes;
    - digite um valor acima de R$ 1.336,00: o **aviso** de que passa do maior em aberto (e o
      pagamento continua aceito);
-   - registre **R$ 334,00 em Pix** ("Saldo devedor"): o Rafael vai para "Em dia" (saldo zero) e
-     sai do filtro Devendo.
+   - registre **R$ 334,00 em Pix** ("Saldo de atendimentos"): o saldo de atendimentos do Rafael vai
+     a R$ 0,00, a situação continua **Em dia**, e a 2ª parcela fica com R$ 334,00 pagos (na aba
+     Parcelas e no rodapé da faixa, "R$ 334,00").
 2. **Inativar um pagamento** (o de R$ 334,00 do Rafael): a confirmação; ele fica apagado, e o
-   Rafael volta a "Devendo" (−R$ 334,00).
-3. **Erros do registro:** data futura, valor zero e líquido maior que o valor pago. A mensagem da
+   saldo de atendimentos volta a − R$ 334,00 (a 2ª parcela, inteira em aberto).
+3. **O destino do pagamento** (Fernanda, com a Quiropraxia em aberto):
+   - abra o registrar: a sugestão **"Sessões em aberto" (R$ 132,00)**, com "fora do contrato"
+     embaixo, junto das de parcela;
+   - escolha "Outro valor": aparece **"Esse valor vai para"** (Parcelas do contrato ou Sessões em
+     aberto). Volte para "Sessões em aberto";
+   - registre os **R$ 132,00 em Pix**: a Fernanda vai para **Em dia** e sai do filtro Em aberto; o
+     pagamento aparece na aba Pagamentos com a etiqueta **"Sessões em aberto"**; a aba Parcelas não
+     muda (1 de 3 pagas).
+4. **Erros do registro:** data futura, valor zero e líquido maior que o valor pago. A mensagem da
    API aparece no campo ou no aviso.
-4. **Quitar o vencido** (Marcos): registre os R$ 334,00 ("Saldo devedor"). O contrato vira
+5. **Quitar o vencido** (Marcos): registre os R$ 334,00 ("Saldo de atendimentos"). O contrato vira
    **Encerrado**: vai para a seção de encerrados, sai do "Registrar pagamento", e o Marcos vai para
-   "Em dia" na lista.
-5. **Aplicar o crédito num contrato novo** (Patrícia), em Contratos:
+   "Em dia" na lista (o filtro Devendo fica com 1).
+6. **Aplicar o crédito num contrato novo** (Patrícia), em Contratos:
    - Novo contrato para a Patrícia, Evolução, RPG semanal, 3 parcelas;
    - a caixa **"Aplicar o crédito"** aparece **desmarcada**, com R$ 334,00 disponíveis. Marque: o
      valor parcelado cai para R$ 1.670,00 (R$ 556,68 + 2 × R$ 556,66);
-   - salve e abra a conta: o antigo **Encerrado** (recolhido), o novo com +R$ 334,00 de crédito, e
-     o "Crédito aplicado" nos Pagamentos;
+   - salve e abra a conta: o antigo **Encerrado** (recolhido), o novo com + R$ 334,00 de crédito, e
+     o "Crédito aplicado" nos Pagamentos. Na lista, a Patrícia sai de "Com crédito" e fica "Em dia"
+     (o crédito agora está num contrato vigente);
    - comece um contrato novo para um paciente sem crédito (ex: Eduardo) e confira que a caixa não
      aparece; feche sem salvar.
-6. **Cancelar um contrato** (Camila, em Contratos):
+7. **Cancelar um contrato** (Camila, em Contratos):
    - "Cancelar contrato", com "Voltar" e "Confirmar cancelamento";
    - o status vira **Cancelado**, o detalhe mostra "Cancelado em" com a data de hoje;
    - o contrato aparece no filtro Cancelados;
-   - na conta dela, continua (o saldo de +R$ 1.169,00 não some).
+   - na conta dela, continua, e a faixa vira **Com crédito R$ 1.169,00** (o contrato terminou: vale
+     o saldo). Na lista, ela passa para "Com crédito".
    - *(Se preferir não mexer na Camila, use outro paciente com crédito.)*
 
 ## 6. Contratos e Lançamento
@@ -188,10 +233,13 @@ exatos de "Esta semana" e "Este mês" dependem do dia em que a massa foi criada;
 
 ## 8. Para anotar enquanto testa
 
-- O que aparece com um rótulo estranho (inglês, enum cru como `OWING`, número sem formato).
+- O que aparece com um rótulo estranho (inglês, enum cru como `OWING` ou `OPEN`, número sem
+  formato).
 - Valor que a tela calcula diferente da API (o backend é a fonte da verdade).
-- A Larissa: "Devendo" na lista com saldo positivo, e no filtro "Com crédito", não no
-  "Devendo". É a regra (a situação é conta a conta; os filtros, pelo saldo somado), mas vale
+- A Larissa e a Fernanda: "Em aberto" com o saldo de atendimentos positivo. É a regra (o crédito do
+  contrato não paga o avulso, e o pago das parcelas não paga a sessão fora do contrato), mas vale
   ver se fica claro na tela.
-- O Lucas: o contrato termina 3 dias depois da massa. Depois disso, o status dele muda para
-  Vencido (devendo).
+- O Lucas: o contrato termina uns 3 dias depois da massa. Depois disso, ele vira **Vencido**, e a
+  situação, **Devendo − R$ 334,00** (o saldo do contrato terminado).
+- O Paulo: a 2ª parcela dele vence uns 30 dias depois do início, perto do dia da massa. Testando
+  no dia seguinte, ele pode aparecer **Em atraso** (R$ 668,00): é o vencimento, não um erro.

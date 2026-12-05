@@ -26,6 +26,9 @@ import br.com.senai.sublime_app.pricing.domain.Money;
 //   devedor). O pago é o bruto dos pagamentos da cadeia + o crédito recebido de contratos
 //   anteriores − o crédito enviado a um contrato novo (as transferências de saldo). As parcelas
 //   contam os pagamentos e o recebido, não o enviado: as do contrato antigo continuam pagas;
+// - o pago dividido pelo destino do pagamento: as parcelas recebem os pagamentos para elas e o
+//   recebido; o em aberto (as sessões que as parcelas não cobrem, OpenSessions) recebe os
+//   pagamentos para ele; o que passa de um lado vai para o outro. O saldo não muda;
 // - as parcelas da versão atual com a situação, os itens (usado, contratado, excesso), os avisos e
 //   as sugestões do pagamento.
 public final class ContractAccount {
@@ -33,10 +36,11 @@ public final class ContractAccount {
     // Um item da versão atual na conta. durationMinutes e frequency: os do item por duração (nulos
     // no Grupo); weeklyFrequency: a do Grupo (nula no item por duração). usedValue: o consumido do
     // item (nulo no Grupo, que não cobra por aula); extraValue: as sessões a mais × o valor da
-    // sessão travada (zero no Grupo)
+    // sessão travada (zero no Grupo); sessionValue: o valor travado da sessão (nulo no Grupo)
     public record ItemState(Long pricingGroupId, String techniqueName, Integer durationMinutes,
             SessionFrequency frequency, Integer weeklyFrequency, boolean groupItem, boolean addedInCurrentVersion,
-            int used, int contracted, Money usedValue, Money contractedValue, int extraCount, Money extraValue) {
+            int used, int contracted, Money sessionValue, Money usedValue, Money contractedValue, int extraCount,
+            Money extraValue) {
     }
 
     private final ContractEntity contract;
@@ -47,6 +51,8 @@ public final class ContractAccount {
     private final Money creditReceived;
     private final Money creditTransferred;
     private final BigDecimal balance;
+    private final Money installmentsPaid;
+    private final OpenSessions.Remaining openSessions;
     private final int sessionsUsed;
     private final List<InstallmentState> installments;
     private final List<ItemState> items;
@@ -54,9 +60,11 @@ public final class ContractAccount {
     private final List<PaymentSuggestion> suggestions;
     private final AccountStatus status;
     private final ContractStatus contractStatus;
+    private final PatientSituation situation;
 
     private ContractAccount(ContractEntity contract, List<ConsultationConsumption> chainConsumption,
-            Money chainPayments, Money creditReceived, Money creditTransferred, LocalDate today) {
+            Money chainPayments, Money openSessionsPayments, Money creditReceived, Money creditTransferred,
+            LocalDate today) {
         this.contract = contract;
         this.consumed = ConsultationConsumption.sumConsumed(chainConsumption);
         this.groupFeesDue = groupFeesDueOn(contract, today);
@@ -70,13 +78,19 @@ public final class ContractAccount {
         this.paid = Money.of(netPaid.max(BigDecimal.ZERO));
         this.balance = netPaid.subtract(due.amount());
         this.sessionsUsed = (int) chainConsumption.stream().filter(ConsultationConsumption::durationBased).count();
-        this.installments = InstallmentStates.of(contract, contract.paidTowardInstallments(paidTowardInstallments),
+        OpenSessions charges = OpenSessions.of(contract, chainConsumption);
+        this.installmentsPaid = installmentsPaidOf(paidTowardInstallments, openSessionsPayments, charges.total());
+        this.openSessions = charges.remainingAfter(Money.of(openSessionsPayments.amount()
+                .add(installmentsPaid.amount().subtract(contract.getTotalValue().amount()).max(BigDecimal.ZERO))));
+        this.installments = InstallmentStates.of(contract, contract.paidTowardInstallments(installmentsPaid),
                 false, today);
         this.items = itemsOf(contract, chainConsumption);
         this.warnings = warningsOf();
         this.suggestions = suggestionsOf();
-        this.status = statusOf();
         this.contractStatus = contract.statusOn(today, false, balance);
+        this.situation = PatientSituation.ofContract(contractStatus, balance, overdueAmount(), openSessions.amount(),
+                openSessions.origins());
+        this.status = situation.status();
     }
 
     // contract = a versão atual; chainConsumption e chainPaid = de toda a cadeia de versões (sem
@@ -84,15 +98,24 @@ public final class ContractAccount {
     public static ContractAccount of(ContractEntity contract, List<ConsultationConsumption> chainConsumption,
             Money chainPaid, LocalDate today) {
         Money zero = Money.of(BigDecimal.ZERO);
-        return new ContractAccount(contract, chainConsumption, chainPaid, zero, zero, today);
+        return new ContractAccount(contract, chainConsumption, chainPaid, zero, zero, zero, today);
     }
 
     // Com as transferências de saldo: o crédito recebido de contratos anteriores e o enviado a um
     // contrato novo (da cadeia toda)
     public static ContractAccount of(ContractEntity contract, List<ConsultationConsumption> chainConsumption,
             Money chainPayments, Money creditReceived, Money creditTransferred, LocalDate today) {
-        return new ContractAccount(contract, chainConsumption, chainPayments, creditReceived, creditTransferred,
-                today);
+        return new ContractAccount(contract, chainConsumption, chainPayments, Money.of(BigDecimal.ZERO),
+                creditReceived, creditTransferred, today);
+    }
+
+    // Com o destino dos pagamentos: chainPayments = todos os pagamentos da cadeia;
+    // openSessionsPayments = a parte deles para as sessões em aberto
+    public static ContractAccount of(ContractEntity contract, List<ConsultationConsumption> chainConsumption,
+            Money chainPayments, Money openSessionsPayments, Money creditReceived, Money creditTransferred,
+            LocalDate today) {
+        return new ContractAccount(contract, chainConsumption, chainPayments, openSessionsPayments, creditReceived,
+                creditTransferred, today);
     }
 
     // Aparece na conta do paciente: o contrato ativo sempre; o inativado, só com saldo diferente
@@ -144,6 +167,14 @@ public final class ContractAccount {
     // ---------------------------------------------------------------------------
     // Cálculos
     // ---------------------------------------------------------------------------
+
+    // O pago das parcelas: os pagamentos para elas e o recebido (total − o das sessões em aberto),
+    // mais o que os pagamentos para as sessões em aberto passaram delas
+    private static Money installmentsPaidOf(Money paidTowardInstallments, Money openSessionsPayments,
+            Money openSessionsTotal) {
+        BigDecimal excess = openSessionsPayments.amount().subtract(openSessionsTotal.amount()).max(BigDecimal.ZERO);
+        return Money.of(paidTowardInstallments.amount().subtract(openSessionsPayments.amount()).add(excess));
+    }
 
     // As mensalidades do Grupo vencidas até hoje, versão por versão (da mais antiga à atual)
     private static Money groupFeesDueOn(ContractEntity current, LocalDate today) {
@@ -202,8 +233,9 @@ public final class ContractAccount {
             boolean added = previous != null && previous.findItemOf(item.getPricingGroup()).isEmpty();
             Integer durationMinutes = groupItem ? null : item.getSessionDurationPrice().getDurationMinutes();
             Integer weeklyFrequency = groupItem ? item.getSessionFrequencyPrice().getWeeklyFrequency() : null;
+            Money sessionValue = groupItem ? null : item.getValue().sessionValue();
             states.add(new ItemState(groupId, item.getTechnique().getName(), durationMinutes, item.getFrequency(),
-                    weeklyFrequency, groupItem, added, used.size(), contracted, usedValue,
+                    weeklyFrequency, groupItem, added, used.size(), contracted, sessionValue, usedValue,
                     item.getValue().totalValue(), extraCount, extraValue));
         }
         return List.copyOf(states);
@@ -234,24 +266,26 @@ public final class ContractAccount {
         List<PaymentSuggestion> list = PaymentSuggestion.newList();
         List<InstallmentState> open = installments.stream().filter(InstallmentState::isOpen).toList();
         open.stream().findFirst().ifPresent(first -> PaymentSuggestion.addIfUseful(list,
-                PaymentSuggestion.Type.OPEN_INSTALLMENT, first.remaining(), first.dueDate()));
+                PaymentSuggestion.Type.OPEN_INSTALLMENT, first.remaining(), first.dueDate(),
+                PaymentDestination.INSTALLMENTS));
         Money allOpen = Money.of(open.stream().map(installment -> installment.remaining().amount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
-        PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.ALL_OPEN_INSTALLMENTS, allOpen);
+        PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.ALL_OPEN_INSTALLMENTS, allOpen,
+                PaymentDestination.INSTALLMENTS);
+        // Sempre que houver em aberto, mesmo com o valor de outra sugestão: é ela que escolhe o destino
+        if (openSessions.amount().isPositive()) {
+            list.add(new PaymentSuggestion(PaymentSuggestion.Type.OPEN_SESSIONS, openSessions.amount(), null,
+                    PaymentDestination.OPEN_SESSIONS));
+        }
         if (balance.signum() < 0) {
-            PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.BALANCE_DUE, Money.of(balance.negate()));
+            // Com sessões em aberto, o saldo quita primeiro elas, e o que passar vai para as parcelas
+            PaymentDestination destination = openSessions.amount().isPositive()
+                    ? PaymentDestination.OPEN_SESSIONS
+                    : PaymentDestination.INSTALLMENTS;
+            PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.BALANCE_DUE, Money.of(balance.negate()),
+                    destination);
         }
         return List.copyOf(list);
-    }
-
-    private AccountStatus statusOf() {
-        if (hasOverdue()) {
-            return AccountStatus.LATE;
-        }
-        if (balance.signum() < 0) {
-            return AccountStatus.OWING;
-        }
-        return balance.signum() > 0 ? AccountStatus.CREDIT : AccountStatus.UP_TO_DATE;
     }
 
     // ---------------------------------------------------------------------------
@@ -308,6 +342,20 @@ public final class ContractAccount {
         return installments;
     }
 
+    // O pago que vale para as parcelas da cadeia (antes do recorte da versão atual)
+    public Money installmentsPaid() {
+        return installmentsPaid;
+    }
+
+    // O que falta das sessões que as parcelas não cobrem
+    public Money openSessions() {
+        return openSessions.amount();
+    }
+
+    public PatientSituation situation() {
+        return situation;
+    }
+
     public List<ItemState> items() {
         return items;
     }
@@ -320,6 +368,7 @@ public final class ContractAccount {
         return suggestions;
     }
 
+    // O caso mais grave da situação (ver AccountStatus)
     public AccountStatus status() {
         return status;
     }

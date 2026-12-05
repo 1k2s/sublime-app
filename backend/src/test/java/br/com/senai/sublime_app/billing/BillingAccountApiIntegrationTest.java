@@ -41,7 +41,7 @@ class BillingAccountApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("Conta do contrato: 6 sessões e R$ 668,00 pagos → consumido R$ 1.002,00, saldo − R$ 334,00, devendo")
+    @DisplayName("Conta do contrato: 6 sessões e R$ 668,00 pagos → consumido R$ 1.002,00, saldo − R$ 334,00, em dia")
     void contractAccount() {
         Long ana = scenario.patient("Ana Conta");
         Long contract = scenario.contract(ana, 20);
@@ -54,7 +54,7 @@ class BillingAccountApiIntegrationTest {
         assertThat(account.decimal("$.contracts[0].paid")).isEqualByComparingTo("668.00");
         assertThat(account.<Integer>read("$.contracts[0].paidPercentage")).isEqualTo(33);
         assertThat(account.decimal("$.contracts[0].balance")).isEqualByComparingTo("-334.00");
-        assertThat(account.<String>read("$.contracts[0].status")).isEqualTo("OWING");
+        assertThat(account.<String>read("$.contracts[0].status")).isEqualTo("UP_TO_DATE");
         assertThat(account.<String>read("$.contracts[0].contractStatus")).isEqualTo("CURRENT");
         assertThat(account.<Integer>read("$.contracts[0].sessionsUsed")).isEqualTo(6);
         assertThat(account.<Integer>read("$.contracts[0].installments.paidCount")).isEqualTo(1);
@@ -226,14 +226,15 @@ class BillingAccountApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("Lista do Financeiro: quem entra, a situação (atrasado com crédito, devendo, em dia), a soma das contas e a ordem")
+    @DisplayName("Lista do Financeiro: quem entra, a situação (em atraso, em aberto, em dia), o a receber, a soma das contas e a ordem")
     void accountList() {
         Long late = scenario.patient("Rafael Atrasado");
         scenario.pay(late, scenario.contract(late, 20), "300.00");
-        Long owing = scenario.patient("Carla Devendo");
-        Long owingContract = scenario.contract(owing, 20);
-        scenario.launchMany(owing, owingContract, "RPG", start, 6);
-        scenario.pay(owing, owingContract, "668.00");
+        // Usou mais do que pagou, mas a 2ª parcela não venceu: em dia
+        Long consumedAhead = scenario.patient("Carla Usou Mais");
+        Long consumedAheadContract = scenario.contract(consumedAhead, 20);
+        scenario.launchMany(consumedAhead, consumedAheadContract, "RPG", start, 6);
+        scenario.pay(consumedAhead, consumedAheadContract, "668.00");
         Long upToDate = scenario.patient("Bruno Em Dia");
         Long upToDateContract = scenario.contract(upToDate, 20);
         scenario.launchMany(upToDate, upToDateContract, "RPG", start, 4);
@@ -249,12 +250,19 @@ class BillingAccountApiIntegrationTest {
         ApiResponse list = scenario.api.get("/api/billing/accounts").expect(200);
 
         assertThat(row(list, late, "status")).isEqualTo("LATE");
+        assertThat(row(list, late, "situationKinds")).isEqualTo(List.of("LATE"));
         assertThat(row(list, late, "hasOverdue")).isEqualTo(true);
         assertThat(row(list, late, "balance").toString()).isEqualTo("300.0");
-        assertThat(row(list, owing, "status")).isEqualTo("OWING");
+        assertThat(row(list, late, "receivable").toString()).isEqualTo("368.0");
+        assertThat(row(list, consumedAhead, "status")).isEqualTo("UP_TO_DATE");
+        assertThat(row(list, consumedAhead, "situationKinds")).isEqualTo(List.of());
+        assertThat(row(list, consumedAhead, "balance").toString()).isEqualTo("-334.0");
+        assertThat(row(list, consumedAhead, "receivable").toString()).isEqualTo("0.0");
         assertThat(row(list, upToDate, "status")).isEqualTo("UP_TO_DATE");
-        assertThat(row(list, mixed, "status")).isEqualTo("OWING");
+        assertThat(row(list, mixed, "status")).isEqualTo("OPEN");
+        assertThat(row(list, mixed, "situationKinds")).isEqualTo(List.of("OPEN"));
         assertThat(row(list, mixed, "balance").toString()).isEqualTo("114.0");
+        assertThat(row(list, mixed, "receivable").toString()).isEqualTo("220.0");
         assertThat(list.<List<Object>>read("$[?(@.patientId == " + nothing + ")]")).isEmpty();
         assertListOrder(list);
     }
@@ -266,8 +274,8 @@ class BillingAccountApiIntegrationTest {
         return values.getFirst();
     }
 
-    // A ordem da lista inteira (com os pacientes dos outros testes): os atrasados pela vencida mais
-    // antiga, os devendo pelo maior saldo devedor, os outros por nome (palavra a palavra)
+    // A ordem da lista inteira (com os pacientes dos outros testes): os em atraso pela vencida mais
+    // antiga, os devendo e os em aberto pelo maior a receber, os outros por nome (palavra a palavra)
     private static void assertListOrder(ApiResponse list) {
         List<Map<String, Object>> rows = list.read("$[*]");
         Collator collator = Collator.getInstance(Locale.of("pt", "BR"));
@@ -282,9 +290,9 @@ class BillingAccountApiIntegrationTest {
             }
             if (currentRank == 0) {
                 assertThat((String) previous.get("oldestOverdueDate")).isLessThanOrEqualTo((String) current.get("oldestOverdueDate"));
-            } else if (currentRank == 1) {
-                assertThat(Double.parseDouble(previous.get("balance").toString()))
-                        .isLessThanOrEqualTo(Double.parseDouble(current.get("balance").toString()));
+            } else if (currentRank == 1 || currentRank == 2) {
+                assertThat(Double.parseDouble(previous.get("receivable").toString()))
+                        .isGreaterThanOrEqualTo(Double.parseDouble(current.get("receivable").toString()));
             } else {
                 assertThat(compareByWords(collator, (String) previous.get("patientName"),
                         (String) current.get("patientName"))).as("%s antes de %s", previous.get("patientName"),
@@ -297,7 +305,8 @@ class BillingAccountApiIntegrationTest {
         return switch ((String) row.get("status")) {
             case "LATE" -> 0;
             case "OWING" -> 1;
-            default -> 2;
+            case "OPEN" -> 2;
+            default -> 3;
         };
     }
 

@@ -6,6 +6,7 @@ import java.util.List;
 
 import br.com.senai.sublime_app.billing.domain.AccountStatus;
 import br.com.senai.sublime_app.billing.domain.PatientAccountSummary;
+import br.com.senai.sublime_app.billing.domain.PatientSituation;
 import br.com.senai.sublime_app.billing.domain.ContractAccount;
 import br.com.senai.sublime_app.contract.domain.ContractEntity;
 import br.com.senai.sublime_app.contract.enums.ContractStatus;
@@ -20,8 +21,13 @@ public record AccountListItemResponseDTO(
         List<ContractLabelDTO> contracts,
         BigDecimal due,
         BigDecimal paid,
-        // pago − devido: positivo = saldo credor; negativo = saldo devedor
+        // o saldo de atendimentos, pago − devido: positivo = saldo credor; negativo = saldo devedor
         BigDecimal balance,
+        // o que o paciente tem para acertar agora: em atraso + devendo + em aberto
+        BigDecimal receivable,
+        // os casos da situação que o paciente tem em alguma conta; vazio = em dia
+        List<PatientSituation.Kind> situationKinds,
+        // o caso mais grave
         AccountStatus status,
         boolean hasOverdue,
         int overdueCount,
@@ -52,6 +58,8 @@ public record AccountListItemResponseDTO(
                 summary.due().amount(),
                 summary.paid().amount(),
                 summary.balance(),
+                summary.receivable().amount(),
+                summary.situationKinds(),
                 summary.status(),
                 summary.hasOverdue(),
                 summary.overdueCount(),

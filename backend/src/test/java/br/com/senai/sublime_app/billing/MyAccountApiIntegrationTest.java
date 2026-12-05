@@ -29,9 +29,9 @@ import br.com.senai.sublime_app.user.repository.UserRepository;
 @IntegrationTest
 class MyAccountApiIntegrationTest {
 
-    // O que é da clínica e nunca vai para o paciente
+    // O que é da clínica e nunca vai para o paciente (o valor da sessão e o do contrato vão)
     private static final String[] CLINIC_ONLY_FIELDS = {"paymentSuggestions", "warnings", "usedValue",
-            "contractedValue", "baseValue", "payout", "commission", "netAmount", "fee" };
+            "baseValue", "payout", "commission", "netAmount", "fee" };
 
     @Autowired
     private ApplicationContext context;
@@ -47,7 +47,7 @@ class MyAccountApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("A conta: 6 de 12 sessões e R$ 668,00 pagos → saldo − R$ 334,00, devendo, sem os dados da clínica")
+    @DisplayName("A conta: 6 de 12 sessões e R$ 668,00 pagos antes do 2º vencimento → em dia na situação (saldo − R$ 334,00), com o detalhe do contrato, sem os dados da clínica")
     void account() {
         AppPatient rafael = scenario.patientWithEmail("Rafael Almeida Souza");
         Long contract = scenario.contract(rafael.id(), 20);
@@ -62,16 +62,24 @@ class MyAccountApiIntegrationTest {
         assertThat(account.decimal("$.contracts[0].totalValue")).isEqualByComparingTo("2004.00");
         assertThat(account.decimal("$.contracts[0].paid")).isEqualByComparingTo("668.00");
         assertThat(account.decimal("$.contracts[0].balance")).isEqualByComparingTo("-334.00");
-        assertThat(account.<String>read("$.contracts[0].status")).isEqualTo("OWING");
+        assertThat(account.<String>read("$.contracts[0].status")).isEqualTo("UP_TO_DATE");
         assertThat(account.<Integer>read("$.contracts[0].items[0].used")).isEqualTo(6);
         assertThat(account.<Integer>read("$.contracts[0].items[0].contracted")).isEqualTo(12);
         assertThat(account.<Integer>read("$.contracts[0].installments.paidCount")).isEqualTo(1);
+        assertThat(account.<List<Object>>read("$.contracts[0].situation")).isEmpty();
+        assertThat(account.<String>read("$.contracts[0].startDate")).isEqualTo(start.toString());
+        assertThat(account.<String>read("$.contracts[0].paymentMethod")).isEqualTo("PIX");
+        assertThat(account.<String>read("$.contracts[0].installments.firstDueDate")).isEqualTo(start.toString());
+        assertThat(account.decimal("$.contracts[0].installments.firstValue")).isEqualByComparingTo("668.00");
+        assertThat(account.<String>read("$.contracts[0].items[0].frequency")).isEqualTo("ONCE_A_WEEK");
+        assertThat(account.decimal("$.contracts[0].items[0].sessionValue")).isEqualByComparingTo("167.00");
+        assertThat(account.decimal("$.contracts[0].items[0].contractedValue")).isEqualByComparingTo("2004.00");
         assertThat(account.<Object>read("$.singleSession")).isNull();
         assertThat(account.body()).doesNotContain(CLINIC_ONLY_FIELDS);
     }
 
     @Test
-    @DisplayName("As sessões: da mais recente para a mais antiga, numeradas (6ª de 12), sem o valor")
+    @DisplayName("As sessões: da mais recente para a mais antiga, numeradas (6ª de 12), com o valor")
     void sessions() {
         AppPatient rafael = scenario.patientWithEmail("Rafael Sessões");
         Long contract = scenario.contract(rafael.id(), 20);
@@ -88,7 +96,72 @@ class MyAccountApiIntegrationTest {
         assertThat(sessions.<String>read("$[0].techniqueName")).isEqualTo("RPG");
         assertThat(sessions.<String>read("$[0].providerName")).isEqualTo("Prestador de teste");
         assertThat(sessions.<String>read("$[0].status")).isEqualTo("ATTENDED");
+        assertThat(sessions.decimal("$[0].value")).isEqualByComparingTo("167.00");
         assertThat(sessions.body()).doesNotContain(CLINIC_ONLY_FIELDS);
+    }
+
+    @Test
+    @DisplayName("A situação antes do 2º vencimento, com uma Quiropraxia fora do contrato: só o em aberto (R$ 132,00)")
+    void situationWithOpenSessions() {
+        AppPatient rafael = scenario.patientWithEmail("Rafael Em Aberto");
+        Long contract = scenario.contract(rafael.id(), 20);
+        scenario.launchMany(rafael.id(), contract, "RPG", start, 4);
+        scenario.launch(rafael.id(), contract, "Quiropraxia", start.plusDays(5));
+        scenario.pay(rafael.id(), contract, "668.00");
+        scenario.enterAsPatient(rafael);
+
+        ApiResponse account = scenario.api.get("/api/me/account").expect(200);
+        ApiResponse sessions = scenario.api.get("/api/me/sessions").expect(200);
+
+        assertThat(account.<List<String>>read("$.contracts[0].situation[*].kind")).containsExactly("OPEN");
+        assertThat(account.decimal("$.contracts[0].situation[0].amount")).isEqualByComparingTo("132.00");
+        assertThat(account.<List<String>>read("$.contracts[0].situation[0].origins"))
+                .containsExactly("OUT_OF_CONTRACT");
+        assertThat(sessions.<String>read("$[0].tag")).isEqualTo("OUT_OF_CONTRACT");
+        assertThat(sessions.decimal("$[0].value")).isEqualByComparingTo("132.00");
+    }
+
+    @Test
+    @DisplayName("A situação com a 2ª parcela vencida e a Quiropraxia: em atraso (R$ 668,00) e em aberto (R$ 132,00)")
+    void situationLateAndOpen() {
+        AppPatient rafael = scenario.patientWithEmail("Rafael Atraso");
+        // 1º vencimento há 40 dias: a 2ª parcela venceu; a 3ª, não
+        LocalDate earlier = scenario.today.minusDays(40);
+        Long contract = scenario.contract(rafael.id(), 40);
+        scenario.launchMany(rafael.id(), contract, "RPG", earlier, 6);
+        scenario.launch(rafael.id(), contract, "Quiropraxia", earlier.plusDays(7));
+        scenario.pay(rafael.id(), contract, "668.00");
+        scenario.enterAsPatient(rafael);
+
+        ApiResponse account = scenario.api.get("/api/me/account").expect(200);
+
+        assertThat(account.<List<String>>read("$.contracts[0].situation[*].kind")).containsExactly("LATE", "OPEN");
+        assertThat(account.decimal("$.contracts[0].situation[0].amount")).isEqualByComparingTo("668.00");
+        assertThat(account.<List<String>>read("$.contracts[0].situation[0].origins")).containsExactly("INSTALLMENTS");
+        assertThat(account.decimal("$.contracts[0].situation[1].amount")).isEqualByComparingTo("132.00");
+    }
+
+    @Test
+    @DisplayName("O pagamento das sessões em aberto: em dia, e a 2ª parcela continua inteira (no app e no Financeiro)")
+    void openSessionsPayment() {
+        AppPatient rafael = scenario.patientWithEmail("Rafael Destino");
+        Long contract = scenario.contract(rafael.id(), 20);
+        scenario.launchMany(rafael.id(), contract, "RPG", start, 4);
+        scenario.launch(rafael.id(), contract, "Quiropraxia", start.plusDays(5));
+        scenario.pay(rafael.id(), contract, "668.00");
+        Map<String, Object> chiropractic = scenario.paymentBody(rafael.id(), contract, "132.00");
+        chiropractic.put("destination", "OPEN_SESSIONS");
+        scenario.api.post("/api/payments", chiropractic).expect(201);
+        ApiResponse clinicInstallments = scenario.api.get("/api/billing/contracts/" + contract + "/installments")
+                .expect(200);
+        scenario.enterAsPatient(rafael);
+
+        ApiResponse account = scenario.api.get("/api/me/account").expect(200);
+        ApiResponse installments = scenario.api.get("/api/me/contracts/" + contract + "/installments").expect(200);
+
+        assertThat(account.<List<Object>>read("$.contracts[0].situation")).isEmpty();
+        assertThat(installments.decimal("$.installments[1].remaining")).isEqualByComparingTo("668.00");
+        assertThat(clinicInstallments.decimal("$[0].installments[1].remaining")).isEqualByComparingTo("668.00");
     }
 
     @Test
@@ -143,6 +216,62 @@ class MyAccountApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("As parcelas: 3 de R$ 668,00, a 1ª paga, a 2ª a próxima e a 3ª a vencer")
+    void installments() {
+        AppPatient rafael = scenario.patientWithEmail("Rafael Parcelas");
+        Long contract = scenario.contract(rafael.id(), 20);
+        scenario.pay(rafael.id(), contract, "668.00");
+        scenario.enterAsPatient(rafael);
+
+        ApiResponse installments = scenario.api.get("/api/me/contracts/" + contract + "/installments").expect(200);
+
+        assertThat(installments.longAt("$.contractId")).isEqualTo(contract);
+        assertThat(installments.<Integer>read("$.amendmentNumber")).isZero();
+        assertThat(installments.decimal("$.paidBeforeAmendment")).isEqualByComparingTo("0");
+        assertThat(installments.<List<String>>read("$.installments[*].status"))
+                .containsExactly("PAID", "NEXT", "UPCOMING");
+        assertThat(installments.<String>read("$.installments[0].dueDate")).isEqualTo(start.toString());
+        assertThat(installments.decimal("$.installments[1].value")).isEqualByComparingTo("668.00");
+        assertThat(installments.decimal("$.installments[1].remaining")).isEqualByComparingTo("668.00");
+        assertThat(installments.body()).doesNotContain(CLINIC_ONLY_FIELDS);
+    }
+
+    @Test
+    @DisplayName("As parcelas do contrato com aditivo: só a versão atual, com o pago antes do aditivo (pelo id de qualquer versão)")
+    void installmentsOfAmendedContract() {
+        AppPatient ana = scenario.patientWithEmail("Ana Aditivo");
+        Long original = scenario.contract(ana.id(), 20);
+        scenario.pay(ana.id(), original, "668.00");
+        Long amended = scenario.amend(original, "PIX", 1, null,
+                List.of(scenario.rpgItem(), scenario.chiropracticItem("ONCE_A_WEEK"))).expect(201).id();
+        scenario.enterAsPatient(ana);
+
+        ApiResponse installments = scenario.api.get("/api/me/contracts/" + original + "/installments").expect(200);
+
+        assertThat(installments.longAt("$.contractId")).isEqualTo(amended);
+        assertThat(installments.<Integer>read("$.amendmentNumber")).isEqualTo(1);
+        assertThat(installments.decimal("$.paidBeforeAmendment")).isEqualByComparingTo("668.00");
+        assertThat(installments.<List<String>>read("$.installments[*].status")).hasSize(1).doesNotContain("REPLACED");
+        // O pagamento de antes do aditivo: a versão em que foi feito e a versão atual (a do contrato no app)
+        ApiResponse payments = scenario.api.get("/api/me/payments").expect(200);
+        assertThat(payments.longAt("$[0].contractId")).isEqualTo(original);
+        assertThat(payments.longAt("$[0].currentContractId")).isEqualTo(amended);
+    }
+
+    @Test
+    @DisplayName("As parcelas do contrato de outro paciente, ou de um que não existe: 404, a mesma resposta")
+    void installmentsOfOtherPatientContract() {
+        AppPatient ana = scenario.patientWithEmail("Ana Parcelas");
+        AppPatient bruno = scenario.patientWithEmail("Bruno Parcelas");
+        Long brunoContract = scenario.contract(bruno.id(), 20);
+        scenario.enterAsPatient(ana);
+
+        scenario.api.get("/api/me/contracts/" + brunoContract + "/installments")
+                .expectError(404, "Contrato não encontrado.");
+        scenario.api.get("/api/me/contracts/999999/installments").expectError(404, "Contrato não encontrado.");
+    }
+
+    @Test
     @DisplayName("Cada paciente só vê o que é dele")
     void onlyOwnData() {
         AppPatient ana = scenario.patientWithEmail("Ana Própria");
@@ -179,6 +308,7 @@ class MyAccountApiIntegrationTest {
         scenario.api.get("/api/me/account").expect(403);
         scenario.api.get("/api/me/sessions").expect(403);
         scenario.api.get("/api/me/payments").expect(403);
+        scenario.api.get("/api/me/contracts/1/installments").expect(403);
     }
 
     @Test

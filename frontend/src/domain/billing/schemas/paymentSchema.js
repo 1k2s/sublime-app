@@ -13,6 +13,8 @@ export const paymentSchema = z.object({
   contractId: z.string(),
   // a opção do "o que está sendo pago" (o tipo da sugestão, ou "OTHER")
   suggestion: z.string(),
+  // o destino: o da sugestão escolhida ou, no "Outro valor", o escolhido (só com contrato)
+  destination: z.string(),
   paymentMethod: z.string().min(1, "Selecione a forma de pagamento."),
   // só no crédito (de 1 a 12)
   cardInstallments: z.string(),

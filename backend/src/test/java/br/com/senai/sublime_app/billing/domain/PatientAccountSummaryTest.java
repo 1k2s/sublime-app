@@ -45,7 +45,7 @@ class PatientAccountSummaryTest {
                 .containsExactly(tuple(PaymentSuggestion.Type.SINGLE_SESSION_DUE, new java.math.BigDecimal("220.00")));
         assertThat(open.warnings()).extracting(AccountWarning::type)
                 .containsExactly(AccountWarning.Type.SINGLE_SESSION_OPEN);
-        assertThat(open.status()).isEqualTo(AccountStatus.OWING);
+        assertThat(open.status()).isEqualTo(AccountStatus.OPEN);
         assertThat(settled.balance()).isEqualByComparingTo("0.00");
         assertThat(settled.suggestions()).isEmpty();
         assertThat(settled.status()).isEqualTo(AccountStatus.UP_TO_DATE);
@@ -65,13 +65,48 @@ class PatientAccountSummaryTest {
     }
 
     @Test
-    @DisplayName("Prioridade: atrasado (mesmo com crédito) → devendo → com crédito → em dia")
+    @DisplayName("Status pelo caso mais grave: em atraso → devendo → em aberto → com crédito → em dia")
     void statusPriority() {
         // Pagou R$ 300,00, nada consumido, e a 1ª parcela (02/11) venceu
         assertThat(summary(contractAccount(0, "300.00", NOV_10)).status()).isEqualTo(AccountStatus.LATE);
-        assertThat(summary(contractAccount(6, "668.00", START)).status()).isEqualTo(AccountStatus.OWING);
-        assertThat(summary(contractAccount(2, "668.00", START)).status()).isEqualTo(AccountStatus.CREDIT);
+        assertThat(summary(endedAccount("468.00")).status()).isEqualTo(AccountStatus.OWING);
+        assertThat(summaryOf("Ana", contractAccount(4, "668.00", START), singleSessionOpen(1)).status())
+                .isEqualTo(AccountStatus.OPEN);
+        assertThat(summary(endedAccount("768.00")).status()).isEqualTo(AccountStatus.CREDIT);
         assertThat(summary(contractAccount(4, "668.00", START)).status()).isEqualTo(AccountStatus.UP_TO_DATE);
+        // Em atraso no contrato e em aberto no avulso: vale o em atraso
+        assertThat(summaryOf("Ana", contractAccount(0, "0.00", NOV_10), singleSessionOpen(1)).status())
+                .isEqualTo(AccountStatus.LATE);
+    }
+
+    @Test
+    @DisplayName("O saldo do contrato vigente não decide o status: usou mais do que pagou ou pagou adiantado, em dia")
+    void currentContractBalanceIsNotStatus() {
+        PatientAccountSummary consumedAhead = summary(contractAccount(6, "668.00", START));
+        PatientAccountSummary paidAhead = summary(contractAccount(2, "668.00", START));
+
+        assertThat(consumedAhead.balance()).isEqualByComparingTo("-334.00");
+        assertThat(consumedAhead.status()).isEqualTo(AccountStatus.UP_TO_DATE);
+        assertThat(consumedAhead.receivable().amount()).isEqualByComparingTo("0.00");
+        assertThat(paidAhead.balance()).isEqualByComparingTo("334.00");
+        assertThat(paidAhead.status()).isEqualTo(AccountStatus.UP_TO_DATE);
+        assertThat(paidAhead.situationKinds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Os casos e o a receber somam as contas; o crédito fica fora do a receber")
+    void situationKindsAndReceivable() {
+        // Em atraso R$ 668,00 (a 1ª parcela) + em aberto R$ 220,00 (o avulso)
+        PatientAccountSummary lateAndOpen = summaryOf("Ana", contractAccount(0, "0.00", NOV_10),
+                singleSessionOpen(1));
+        // Com crédito R$ 100,00 (contrato encerrado) + em aberto R$ 440,00 (o avulso)
+        PatientAccountSummary creditAndOpen = summaryOf("Ana", endedAccount("768.00"), singleSessionOpen(2));
+
+        assertThat(lateAndOpen.situationKinds()).containsExactly(PatientSituation.Kind.LATE, PatientSituation.Kind.OPEN);
+        assertThat(lateAndOpen.receivable().amount()).isEqualByComparingTo("888.00");
+        assertThat(creditAndOpen.situationKinds())
+                .containsExactly(PatientSituation.Kind.OPEN, PatientSituation.Kind.CREDIT);
+        assertThat(creditAndOpen.receivable().amount()).isEqualByComparingTo("440.00");
     }
 
     @Test
@@ -98,21 +133,23 @@ class PatientAccountSummaryTest {
     }
 
     @Test
-    @DisplayName("Ordem: atrasados pela vencida mais antiga; devendo pelo maior saldo devedor; os outros por nome")
+    @DisplayName("Ordem: em atraso pela vencida mais antiga; devendo e em aberto pelo maior a receber; os outros por nome")
     void listOrder() {
         PatientAccountSummary lateSince02Nov = summaryOf("Zeca", contractAccount(0, "0.00", NOV_10));
         PatientAccountSummary lateSince02Dec = summaryOf("Amanda", lateFromDecember());
-        PatientAccountSummary owing334 = summaryOf("Carla", contractAccount(6, "668.00", START));
-        PatientAccountSummary owing668 = summaryOf("Davi", contractAccount(8, "668.00", START));
-        PatientAccountSummary credit = summaryOf("Bruno", contractAccount(2, "668.00", START));
-        PatientAccountSummary upToDate = summaryOf("Álvaro", contractAccount(4, "668.00", START));
+        PatientAccountSummary owing200 = summaryOf("Carla", endedAccount("468.00"));
+        PatientAccountSummary owing300 = summaryOf("Davi", endedAccount("368.00"));
+        PatientAccountSummary open220 = summaryOf("Fábio", contractAccount(4, "668.00", START), singleSessionOpen(1));
+        PatientAccountSummary open440 = summaryOf("Eva", contractAccount(4, "668.00", START), singleSessionOpen(2));
+        PatientAccountSummary credit = summaryOf("Bruno", endedAccount("768.00"));
+        PatientAccountSummary upToDate = summaryOf("Álvaro", contractAccount(6, "668.00", START));
 
-        List<PatientAccountSummary> list = new ArrayList<>(
-                List.of(credit, owing334, upToDate, lateSince02Dec, owing668, lateSince02Nov));
+        List<PatientAccountSummary> list = new ArrayList<>(List.of(credit, open220, owing200, upToDate, lateSince02Dec,
+                open440, owing300, lateSince02Nov));
         list.sort(PatientAccountSummary.listOrder());
 
         assertThat(list).extracting(summary -> summary.patient().getName())
-                .containsExactly("Zeca", "Amanda", "Davi", "Carla", "Álvaro", "Bruno");
+                .containsExactly("Zeca", "Amanda", "Davi", "Carla", "Eva", "Fábio", "Álvaro", "Bruno");
     }
 
     @Test
@@ -130,16 +167,18 @@ class PatientAccountSummaryTest {
     }
 
     @Test
-    @DisplayName("O atrasado com saldo credor está em Atrasados e em Com crédito (pelos campos)")
+    @DisplayName("Em atraso num contrato e com crédito em outro: os dois casos (está nos dois filtros)")
     void lateWithCreditInTwoFilters() {
-        PatientAccountSummary summary = summary(contractAccount(0, "300.00", NOV_10));
+        PatientAccountSummary summary = PatientAccountSummary.of(data.ana,
+                List.of(contractAccount(0, "0.00", NOV_10), endedAccount("768.00")), noSingleSession);
 
-        assertThat(summary.hasOverdue()).isTrue();
-        assertThat(summary.balance()).isPositive();
+        assertThat(summary.status()).isEqualTo(AccountStatus.LATE);
+        assertThat(summary.situationKinds())
+                .containsExactly(PatientSituation.Kind.LATE, PatientSituation.Kind.CREDIT);
     }
 
     @Test
-    @DisplayName("C-Ana em dia e um avulso em aberto: o saldo é a soma; a situação, conta a conta")
+    @DisplayName("C-Ana pagou adiantado e tem um avulso em aberto: o saldo é a soma; o status, o em aberto do avulso")
     void contractAndSingleSession() {
         ContractAccount contract = contractAccount(2, "668.00", START);
         SingleSessionAccount single = SingleSessionAccount.of(singleSessions(1), money("0.00"));
@@ -148,7 +187,8 @@ class PatientAccountSummaryTest {
 
         // Contrato: + R$ 334,00 (credor); avulso: − R$ 220,00 (devedor)
         assertThat(summary.balance()).isEqualByComparingTo("114.00");
-        assertThat(summary.status()).isEqualTo(AccountStatus.OWING);
+        assertThat(summary.status()).isEqualTo(AccountStatus.OPEN);
+        assertThat(summary.receivable().amount()).isEqualByComparingTo("220.00");
         assertThat(summary.due().amount()).isEqualByComparingTo("554.00");
         assertThat(summary.paid().amount()).isEqualByComparingTo("668.00");
         assertThat(summary.warnings()).extracting(AccountWarning::type)
@@ -185,9 +225,26 @@ class PatientAccountSummaryTest {
     }
 
     private PatientAccountSummary summaryOf(String name, ContractAccount account) {
+        return summaryOf(name, account, noSingleSession);
+    }
+
+    private PatientAccountSummary summaryOf(String name, ContractAccount account, SingleSessionAccount single) {
         PatientEntity patient = new PatientEntity(name, "33333333333", LocalDate.of(1990, 1, 1), null, null, null,
                 null);
-        return PatientAccountSummary.of(patient, List.of(account), noSingleSession);
+        return PatientAccountSummary.of(patient, List.of(account), single);
+    }
+
+    // Um contrato cancelado (terminado), com 4 sessões (R$ 668,00) e o pago dado: a situação é o
+    // saldo (devendo ou com crédito)
+    private ContractAccount endedAccount(String paid) {
+        ContractEntity contract = data.anaContract();
+        contract.deactivate(LocalDate.of(2026, 11, 20));
+        return ContractAccount.of(contract, data.rpgSessions(4), money(paid), NOV_10);
+    }
+
+    // count sessões avulsas de R$ 220,00, sem pagamento
+    private SingleSessionAccount singleSessionOpen(int count) {
+        return SingleSessionAccount.of(singleSessions(count), money("0.00"));
     }
 
     private List<ConsultationConsumption> singleSessions(int count) {

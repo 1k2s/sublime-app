@@ -127,7 +127,7 @@ class PaymentEntityTest {
     @DisplayName("Recusa o contrato de outro paciente")
     void rejectsContractOfAnotherPatient() {
         assertThatThrownBy(() -> new PaymentEntity(diego, anaContract, admin, money("100.00"), money("100.00"), 1,
-                TODAY, PaymentMethod.PIX, TODAY))
+                TODAY, PaymentMethod.PIX, PaymentDestination.INSTALLMENTS, TODAY))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("O contrato não pertence a este paciente.");
     }
@@ -144,7 +144,7 @@ class PaymentEntityTest {
     @DisplayName("Aceita o pagamento sem contrato (avulso)")
     void acceptsPaymentWithoutContract() {
         PaymentEntity payment = new PaymentEntity(diego, null, admin, money("220.00"), money("220.00"), 1, TODAY,
-                PaymentMethod.CASH, TODAY);
+                PaymentMethod.CASH, PaymentDestination.INSTALLMENTS, TODAY);
 
         assertThat(payment.getContract()).isNull();
     }
@@ -171,6 +171,38 @@ class PaymentEntityTest {
     }
 
     @Test
+    @DisplayName("Recusa o pagamento das sessões em aberto sem contrato (o avulso não tem destino)")
+    void rejectsOpenSessionsWithoutContract() {
+        assertThatThrownBy(() -> new PaymentEntity(diego, null, admin, money("231.00"), money("231.00"), 1, TODAY,
+                PaymentMethod.PIX, PaymentDestination.OPEN_SESSIONS, TODAY))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Só o pagamento de um contrato tem destino.");
+    }
+
+    @Test
+    @DisplayName("Recusa o pagamento sem destino")
+    void rejectsMissingDestination() {
+        assertThatThrownBy(() -> new PaymentEntity(ana, anaContract, admin, money("231.00"), money("231.00"), 1,
+                TODAY, PaymentMethod.PIX, null, TODAY))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("O destino do pagamento é obrigatório.");
+    }
+
+    @Test
+    @DisplayName("Soma os brutos de um destino")
+    void sumsAmountsByDestination() {
+        List<PaymentEntity> payments = List.of(
+                pay(anaContract, "668.00", "668.00", PaymentMethod.PIX, 1, TODAY),
+                new PaymentEntity(ana, anaContract, admin, money("231.00"), money("231.00"), 1, TODAY,
+                        PaymentMethod.PIX, PaymentDestination.OPEN_SESSIONS, TODAY));
+
+        assertThat(PaymentEntity.sumOfAmountsTo(payments, PaymentDestination.INSTALLMENTS).amount())
+                .isEqualByComparingTo("668.00");
+        assertThat(PaymentEntity.sumOfAmountsTo(payments, PaymentDestination.OPEN_SESSIONS).amount())
+                .isEqualByComparingTo("231.00");
+    }
+
+    @Test
     @DisplayName("Soma só os brutos (o que entra na conta do paciente)")
     void sumsGrossAmounts() {
         List<PaymentEntity> payments = List.of(
@@ -184,7 +216,7 @@ class PaymentEntityTest {
     private PaymentEntity pay(ContractEntity contract, String amount, String netAmount, PaymentMethod method,
             int cardInstallments, LocalDate paidAt) {
         return new PaymentEntity(ana, contract, admin, money(amount), money(netAmount), cardInstallments, paidAt,
-                method, TODAY);
+                method, PaymentDestination.INSTALLMENTS, TODAY);
     }
 
     private static Money money(String value) {

@@ -1,7 +1,7 @@
 # Ambiente de desenvolvimento
 
-Como rodar, preparar o banco e cadastrar os dados do sistema localmente (backend e
-frontend). Para a arquitetura e as regras de negócio, ver
+Como rodar, preparar o banco e cadastrar os dados do sistema localmente (backend, o
+frontend web e o app do paciente). Para a arquitetura e as regras de negócio, ver
 [`architecture.md`](architecture.md) (com a seção "Frontend") e
 [`domain-model.md`](domain-model.md).
 
@@ -13,6 +13,7 @@ frontend). Para a arquitetura e as regras de negócio, ver
 - [Rodando os testes](#rodando-os-testes)
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Frontend e API](#frontend-e-api)
+- [App do paciente](#app-do-paciente)
 - [Banco e schema (Flyway)](#banco-e-schema-flyway)
   - [Criando uma migration](#criando-uma-migration)
   - [Banco local antigo](#banco-local-antigo)
@@ -33,6 +34,9 @@ frontend). Para a arquitetura e as regras de negócio, ver
   Router, TanStack Query, React Hook Form + Zod, Axios. Node 22. Convenções na seção
   "Frontend" do [`architecture.md`](architecture.md); dependências abaixo, em
   "Frontend e API".
+- **App do paciente:** Expo (SDK 58) + React Native, JavaScript, `expo-router`, TanStack Query,
+  React Hook Form + Zod, Axios. Roda no celular pelo **Expo Go**. Convenções na seção "App do
+  paciente" do [`architecture.md`](architecture.md); como rodar, abaixo, em "App do paciente".
 
 ## Estrutura do repositório
 
@@ -42,7 +46,8 @@ Monorepo ([ADR 0022](adr/0022-monorepo.md)):
 |---|---|---|
 | `backend/` | API Spring Boot (Maven) | `backend/` (`./mvnw ...`) |
 | `frontend/` | interface React + Vite (npm) | `frontend/` (`npm ...`) |
-| `docs/` | documentação do produto (vale para os dois) | — |
+| `mobile/` | o app do paciente, Expo + React Native (npm) | `mobile/` (`npx expo ...`, `npm ...`) |
+| `docs/` | documentação do produto (vale para os três) | — |
 | `deploy/` | os ambientes no ar: `deploy/homologacao/` (o `docker-compose` e o modelo dos segredos da VPS; ver "Homologação") | `deploy/homologacao/` (`docker compose ...`) |
 | raiz | `docker-compose.yml` (o MySQL local), `CLAUDE.md`, `README.md` | `docker compose ...` |
 
@@ -59,6 +64,7 @@ Monorepo ([ADR 0022](adr/0022-monorepo.md)):
    do `frontend/.env.example` (ver "Frontend e API" abaixo) e rodar `npm ci` (instala as
    dependências do `package-lock.json`); depois, `npm run dev`. Abre em
    `http://localhost:5173`.
+5. Subir o app do paciente (em `mobile/`), se for mexer nele: ver "App do paciente" abaixo.
 
 Para conferir se o backend compila: `./mvnw -q compile` (em `backend/`). É a
 referência quando a IDE acusa erro (ver "Problemas conhecidos"). No front:
@@ -156,6 +162,46 @@ logar: troque a senha pela API ou recrie o usuário.
 | `@fontsource/cormorant-garamond` | fonte da marca (nome "Sublime" no menu), servida pelo próprio app |
 | `sweetalert2` | alertas de erro da API (`shared/utils/alert.js`) |
 | `echarts` | gráficos (import modular, pelo `shared/components/Chart.jsx`; ver "Gráficos" no [`architecture.md`](architecture.md)) |
+
+## App do paciente
+
+O app roda no celular pelo **Expo Go** (o app da loja que abre o projeto em desenvolvimento, sem
+build): o PC serve o código e o celular o executa.
+
+1. **Na primeira vez:** instale o Expo Go no celular (a versão para o SDK 58) e, em `mobile/`,
+   crie o `mobile/.env.local` a partir do modelo (`Copy-Item .env.example .env.local`) e rode
+   `npm ci`.
+2. **A API que o app chama:** a `EXPO_PUBLIC_API_URL` do `.env.local`, com o `/api` no fim. Pela
+   homologação, funciona de qualquer rede. Pelo backend local, use o **IP do PC na rede**
+   (ex: `http://192.168.0.10:8080/api`), nunca `localhost` (no celular, `localhost` é o próprio
+   celular), com o celular no mesmo Wi-Fi. Depois de alterar, reinicie o `npx expo start`.
+   **Nunca ponha segredo nela:** toda `EXPO_PUBLIC_` vai dentro do app.
+3. `npx expo start` (em `mobile/`) e leia o QR code com a câmera (iPhone) ou com o Expo Go
+   (Android).
+4. **O login é de um paciente com acesso ao app** (ver "Dados de teste"): o login da equipe é
+   recusado no app.
+
+- **Dependência nova sempre por `npx expo install <pacote>`**, que escolhe a versão compatível com
+  o SDK; o `npm install` direto pode trazer uma versão que o Expo Go não roda.
+- **Conferir depois das mudanças** (em `mobile/`): `npm run lint` e `npm run doctor` (o
+  `expo-doctor`: as versões das dependências com o SDK). Para conferir que o app inteiro monta, sem
+  o celular: `npx expo export --platform android --output-dir <uma pasta temporária>` (o bundle
+  do Metro em desenvolvimento só monta as telas abertas).
+- **Alias `@/`:** aponta para `mobile/src/`, pelo `jsconfig.json`.
+
+**Dependências do app** (`mobile/package.json`, além das do Expo e do React Native):
+
+| Dependência | Para que serve |
+|---|---|
+| `expo-router` | rotas por arquivo, em `src/app/` |
+| `@tanstack/react-query` | cache das leituras da API |
+| `axios` | cliente HTTP (token e tratamento de 401) |
+| `react-hook-form`, `zod`, `@hookform/resolvers` | o login e o primeiro acesso |
+| `expo-secure-store` | o token no cofre do celular |
+| `expo-blur` | o fundo desfocado do painel de filtros |
+| `react-native-svg` | o anel de sessões do Início |
+| `@expo/vector-icons` | ícones (Ionicons) |
+| `@expo-google-fonts/cormorant-garamond`, `expo-font` | a fonte da marca (o "Sublime" do login) |
 
 ## Banco e schema (Flyway)
 
@@ -305,7 +351,12 @@ genérico ("conflito de integridade"); a causa exata aparece no log da aplicaç�
      login da tela, ou `POST /api/auth/first-access`) antes de usar o sistema;
   3. prestadores, vinculando um usuário já existente e ativo;
   4. pacientes (com a origem, se houver);
-  5. contratos.
+  5. contratos;
+  6. o acesso do paciente ao app (no MVP, pelo Swagger): `POST /api/patients/{id}/app-access`
+     com a senha provisória (`{ "password": "..." }`, as regras da senha forte). O paciente
+     precisa estar ativo e ter e-mail no cadastro, que vira o login (ver "Acesso ao app" em
+     `Patient`, no [`domain-model.md`](domain-model.md)). No app, o primeiro login com a
+     provisória leva à definição da senha pessoal.
 
 ## Catálogo atual da clínica (dados para o cadastro inicial)
 

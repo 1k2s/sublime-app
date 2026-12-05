@@ -3,6 +3,7 @@ package br.com.senai.sublime_app.billing.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import br.com.senai.sublime_app.billing.domain.PaymentDestination;
 import br.com.senai.sublime_app.contract.enums.PaymentMethod;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -37,10 +38,17 @@ public record PaymentRequestDTO(
         LocalDate paidAt,
 
         @NotNull(message = "A forma de pagamento é obrigatória.")
-        PaymentMethod paymentMethod
+        PaymentMethod paymentMethod,
+
+        // A que o pagamento se refere; vazio = as parcelas do contrato
+        PaymentDestination destination
 
 ) {
     public int cardInstallmentsOrOne() {
         return cardInstallments != null ? cardInstallments : 1;
+    }
+
+    public PaymentDestination destinationOrDefault() {
+        return destination != null ? destination : PaymentDestination.INSTALLMENTS;
     }
 }

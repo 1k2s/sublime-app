@@ -1,20 +1,15 @@
 import { formatCurrency } from "@/shared/utils/money";
+import { getSituationKind, UP_TO_DATE } from "./accountSituation";
 
-// Situação da conta e saldo, como a API resolve (status e balance), sem conta no front. Ver
-// "Payment" no domain-model. badge: a variante do Badge
-export const ACCOUNT_STATUS = {
-  LATE: { value: "LATE", label: "Atrasado", badge: "inactive" },
-  OWING: { value: "OWING", label: "Devendo", badge: "warning" },
-  CREDIT: { value: "CREDIT", label: "Com crédito", badge: "suggestion" },
-  UP_TO_DATE: { value: "UP_TO_DATE", label: "Em dia", badge: "active" },
-};
-
+// O status de uma conta ou do paciente (o caso mais grave da situação, da API), com o mesmo rótulo
+// e o mesmo selo da situação: "Em atraso", "Devendo", "Em aberto", "Com crédito" ou "Em dia". Ver
+// "Situação do paciente" em Payment, no domain-model
 export function getAccountStatus(status) {
-  return ACCOUNT_STATUS[status] ?? ACCOUNT_STATUS.UP_TO_DATE;
+  return !status || status === "UP_TO_DATE" ? UP_TO_DATE : getSituationKind(status);
 }
 
-// O saldo é pago − devido: negativo = devedor; positivo = credor
-// "− R$ 334,00", "+ R$ 167,00" ou "R$ 0,00"
+// O saldo de atendimentos é pago − devido: negativo = usou mais do que pagou; positivo = pagou mais
+// "− R$ 334,00", "+ R$ 167,00" ou "R$ 0,00". Sem cor: quem diz se o paciente deve é a situação
 export function formatBalance(balance) {
   const value = Number(balance);
   if (value < 0) return `− ${formatCurrency(-value)}`;
@@ -22,16 +17,5 @@ export function formatBalance(balance) {
   return formatCurrency(0);
 }
 
-// A cor do saldo: "negative" (vermelho), "positive" (azul) ou null (zero)
-export function getBalanceTone(balance) {
-  const value = Number(balance);
-  if (value < 0) return "negative";
-  return value > 0 ? "positive" : null;
-}
-
-// A nota embaixo do saldo: "devendo", "saldo credor" ou "em dia"
-export function getBalanceNote(balance) {
-  const value = Number(balance);
-  if (value < 0) return "devendo";
-  return value > 0 ? "saldo credor" : "em dia";
-}
+// A nota da célula do saldo de atendimentos, no Resumo
+export const BALANCE_CELL_NOTE = "pago − consumido";

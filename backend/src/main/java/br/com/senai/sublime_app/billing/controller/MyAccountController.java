@@ -4,15 +4,18 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.senai.sublime_app.billing.dto.me.MyAccountResponseDTO;
+import br.com.senai.sublime_app.billing.dto.me.MyInstallmentsResponseDTO;
 import br.com.senai.sublime_app.billing.dto.me.MyPaymentResponseDTO;
 import br.com.senai.sublime_app.billing.dto.me.MySessionResponseDTO;
 import br.com.senai.sublime_app.billing.service.MyAccountService;
 import br.com.senai.sublime_app.user.domain.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -69,5 +72,19 @@ public class MyAccountController {
     @GetMapping("/payments")
     public ResponseEntity<List<MyPaymentResponseDTO>> findPayments(CurrentUser currentUser) {
         return ResponseEntity.ok(myAccountService.findPayments(currentUser));
+    }
+
+    @Operation(summary = "Parcelas do meu contrato", description = """
+            Retorna as parcelas da versão atual de um contrato do paciente logado, com a situação de
+            cada uma, e o que foi pago antes do aditivo.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Parcelas retornadas com sucesso", content = @Content(schema = @Schema(implementation = MyInstallmentsResponseDTO.class))),
+            @ApiResponse(responseCode = "404", description = "Contrato não encontrado entre os do paciente logado, ou nenhum paciente ligado ao usuário", content = @Content)
+    })
+    @GetMapping("/contracts/{id}/installments")
+    public ResponseEntity<MyInstallmentsResponseDTO> findInstallments(CurrentUser currentUser,
+            @Parameter(description = "Identificador do contrato (qualquer versão)", required = true, example = "1") @PathVariable Long id) {
+        return ResponseEntity.ok(myAccountService.findInstallments(currentUser, id));
     }
 }

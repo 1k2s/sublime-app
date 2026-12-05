@@ -15,8 +15,3 @@ const WARNING_TEXTS = {
 export function formatWarning(warning) {
   return WARNING_TEXTS[warning.type]?.(warning) ?? warning.type;
 }
-
-// Os avisos numa linha só (a coluna da lista): "Parcela de 10/11 vencida · Atendimento avulso..."
-export function formatWarnings(warnings = []) {
-  return warnings.length > 0 ? warnings.map(formatWarning).join(" · ") : "—";
-}

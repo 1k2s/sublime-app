@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.senai.sublime_app.billing.domain.ContractSessions;
 import br.com.senai.sublime_app.billing.domain.PaymentEntity;
+import br.com.senai.sublime_app.billing.dto.ContractVersionInstallmentsResponseDTO;
 import br.com.senai.sublime_app.billing.dto.me.MyAccountResponseDTO;
+import br.com.senai.sublime_app.billing.dto.me.MyInstallmentsResponseDTO;
 import br.com.senai.sublime_app.billing.dto.me.MyPaymentResponseDTO;
 import br.com.senai.sublime_app.billing.dto.me.MySessionResponseDTO;
 import br.com.senai.sublime_app.billing.repository.PaymentRepository;
@@ -36,6 +38,8 @@ public class MyAccountService {
             .comparing(MySessionResponseDTO::occurredAt)
             .thenComparing(MySessionResponseDTO::consultationId)
             .reversed();
+
+    private static final String CONTRACT_NOT_FOUND = "Contrato não encontrado.";
 
     private final PatientRepository patientRepository;
     private final ContractRepository contractRepository;
@@ -66,10 +70,7 @@ public class MyAccountService {
     public List<MySessionResponseDTO> findSessions(CurrentUser currentUser) {
         PatientEntity patient = patientOf(currentUser);
         List<ContractEntity> currents = contractRepository.findCurrentVersionsByPatientId(patient.getId());
-        // Cada versão (as anteriores do aditivo também) aponta para o id da versão atual da cadeia
-        Map<Long, Long> currentIdByVersionId = new HashMap<>();
-        currents.forEach(current -> current.getVersionChainIds()
-                .forEach(versionId -> currentIdByVersionId.put(versionId, current.getId())));
+        Map<Long, Long> currentIdByVersionId = currentIdByVersionId(currents);
 
         Map<Long, List<ConsultationEntity>> consultationsByCurrentId = new HashMap<>();
         if (!currentIdByVersionId.isEmpty()) {
@@ -96,10 +97,42 @@ public class MyAccountService {
     @Transactional(readOnly = true)
     public List<MyPaymentResponseDTO> findPayments(CurrentUser currentUser) {
         PatientEntity patient = patientOf(currentUser);
+        Map<Long, Long> currentIdByVersionId = currentIdByVersionId(
+                contractRepository.findCurrentVersionsByPatientId(patient.getId()));
         return paymentRepository.search(patient.getId(), null).stream()
                 .filter(PaymentEntity::isActive)
-                .map(MyPaymentResponseDTO::fromEntity)
+                .map(payment -> MyPaymentResponseDTO.fromEntity(payment, payment.getContract() == null ? null
+                        : currentIdByVersionId.getOrDefault(payment.getContract().getId(), payment.getContract().getId())))
                 .toList();
+    }
+
+    // Cada versão (as anteriores do aditivo também) aponta para o id da versão atual da cadeia
+    private static Map<Long, Long> currentIdByVersionId(List<ContractEntity> currents) {
+        Map<Long, Long> currentIdByVersionId = new HashMap<>();
+        currents.forEach(current -> current.getVersionChainIds()
+                .forEach(versionId -> currentIdByVersionId.put(versionId, current.getId())));
+        return currentIdByVersionId;
+    }
+
+    // As parcelas da versão atual de um contrato do paciente (qualquer versão da cadeia leva à
+    // atual), do mesmo cálculo do Financeiro
+    @Transactional(readOnly = true)
+    public MyInstallmentsResponseDTO findInstallments(CurrentUser currentUser, Long contractId) {
+        PatientEntity patient = patientOf(currentUser);
+        requireOwnContract(patient, contractId);
+        return billingAccountService.findInstallments(contractId).stream()
+                .filter(ContractVersionInstallmentsResponseDTO::current)
+                .findFirst()
+                .map(MyInstallmentsResponseDTO::fromVersion)
+                .orElseThrow(() -> new ResourceNotFoundException(CONTRACT_NOT_FOUND));
+    }
+
+    // Só o titular lê o contrato. O de outro paciente responde como o inexistente (404), para a
+    // resposta não confirmar que o contrato existe
+    private void requireOwnContract(PatientEntity patient, Long contractId) {
+        contractRepository.findById(contractId)
+                .filter(contract -> contract.getPatient().getId().equals(patient.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException(CONTRACT_NOT_FOUND));
     }
 
     // O paciente do usuário logado. Sem vínculo (um PATIENT solto não nasce pela API, mas o banco

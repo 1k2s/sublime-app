@@ -1,39 +1,35 @@
-/* Duas linhas numa célula (o valor e a nota embaixo), como na ContractTable */
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.end {
-  align-items: flex-end;
-  white-space: nowrap;
-}
-
 .name {
   color: var(--color-title);
 }
 
-/* A segunda linha, menor */
-.detail {
-  font-size: 12px;
+/* Os selos da situação lado a lado */
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-/* Saldo devedor e parcela vencida: vermelho; saldo credor: azul */
-.negative,
+/* A receber: o número que a recepção cobra */
+.money {
+  color: var(--color-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* O saldo de atendimentos, sem cor: quem diz se o paciente deve é a situação */
+.balance {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--color-muted);
+}
+
+/* A parcela vencida: vermelho */
 .late {
   color: var(--color-danger);
   font-weight: 600;
-}
-
-.positive {
-  color: var(--color-change-text);
-  font-weight: 600;
-}
-
-/* Os avisos quebram linha, para a tabela caber na largura */
-.warnings {
-  display: inline-block;
-  max-width: 280px;
-  white-space: normal;
+  white-space: nowrap;
 }

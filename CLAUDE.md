@@ -1,7 +1,8 @@
 # Sublime Fisioterapia — instruções para o Claude Code
 
 Sistema de controle de atendimento e repasse de honorários da clínica Sublime
-Fisioterapia (Java + Spring Boot, monolito modular, MySQL, React + Vite).
+Fisioterapia (Java + Spring Boot, monolito modular, MySQL, React + Vite no web e React Native +
+Expo no app do paciente).
 
 ## Estrutura do repositório
 
@@ -10,7 +11,9 @@ Monorepo ([ADR 0022](docs/adr/0022-monorepo.md)):
 - `backend/` — API Spring Boot (Maven). Comandos rodam em `backend/` (`./mvnw ...`).
 - `frontend/` — interface React + Vite (npm). Comandos rodam em `frontend/`
   (`npm ...`).
-- `docs/` — documentação do produto, uma só para os dois lados.
+- `mobile/` — o app do paciente, Expo + React Native (npm). Comandos rodam em `mobile/`
+  (`npx expo ...`, `npm ...`); dependência nova por `npx expo install`.
+- `docs/` — documentação do produto, uma só para os três lados.
 - `scripts/` — scripts de apoio (ex: `check-docs.mjs`, ver "Ao concluir uma tarefa").
 
 ## Documentação
@@ -20,7 +23,7 @@ em [`docs/README.md`](docs/README.md). Quando ler cada um:
 
 | Documento | Quando ler |
 |---|---|
-| [`docs/architecture.md`](docs/architecture.md) | **sempre**, antes de qualquer tarefa (a seção "Frontend" antes de mexer em `frontend/`) |
+| [`docs/architecture.md`](docs/architecture.md) | **sempre**, antes de qualquer tarefa (a seção "Frontend" antes de mexer em `frontend/`; a "App do paciente" antes de mexer em `mobile/`) |
 | [`docs/domain-model.md`](docs/domain-model.md) | antes de mexer em qualquer entidade, regra de negócio, schema ou tela que mostre essas regras |
 | [`docs/roadmap.md`](docs/roadmap.md) | no início de uma tarefa nova, para saber onde o projeto está |
 | [`docs/specs/`](docs/specs/README.md) | antes de trabalhar na feature |
@@ -113,7 +116,7 @@ Ao escrever:
 - **Comandos de consulta rodam sem pedir permissão:** os que só leem ou verificam, sem
   alterar código, banco, git ou processos.
   - **Verificação:** os scripts de `scripts/` que só conferem (ex: `node scripts/check-docs.mjs`),
-    `./mvnw -q compile`, `npm run build` e `npm run lint`.
+    `./mvnw -q compile`, `npm run build`, `npm run lint` e `npm run doctor` (no `mobile/`).
   - **Estado do projeto:** `git status`, `git branch`, `git log`, `git diff`, `git show` e
     `git fetch`; consultas `GET` à API local.
   - **Continuam pedindo permissão** os que alteram algo: `git add`, `commit`, `push`,
@@ -132,6 +135,8 @@ Ao escrever:
 - **Respeite o mapa de módulos** da seção "Frontend" do `architecture.md` (o mesmo do backend) e
   importe com o alias `@/`.
 - **Confira depois das mudanças:** `npm run build` e `npm run lint` (em `frontend/`).
+- **No app (`mobile/`), as mesmas regras**, com as convenções da seção "App do paciente" do
+  `architecture.md`; confira com `npm run lint` e `npm run doctor`.
 - **Mudança visual ou de layout: prévia antes do código.** Quando o usuário pedir uma mudança
   de visual, layout ou fluxo de tela (ou houver mais de um jeito razoável de fazê-la), monte
   primeiro **prévias estáticas** (2 ou 3 versões, com as cores e os dados do projeto) numa
@@ -143,7 +148,7 @@ Ao escrever:
 Antes de dizer que terminou, confira (e diga o que foi ou não conferido):
 
 1. **Build:** `./mvnw -q compile` em `backend/`; `npm run build` e `npm run lint` em
-   `frontend/`.
+   `frontend/`; `npm run lint` e `npm run doctor` em `mobile/` (se mudou).
 2. **Testes:** durante o trabalho, as classes do que mudou (`./mvnw test -Dtest=...`); ao
    concluir, a suíte inteira (`./mvnw test` em `backend/`, com o Docker no ar): um módulo de
    baixo pode quebrar os de cima.

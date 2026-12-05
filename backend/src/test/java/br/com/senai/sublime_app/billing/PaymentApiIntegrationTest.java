@@ -58,6 +58,25 @@ class PaymentApiIntegrationTest {
         assertThat(list.decimal("$[0].feePercentage")).isEqualByComparingTo("4.0");
         assertThat(list.<Integer>read("$[0].cardInstallments")).isEqualTo(3);
         assertThat(list.<Boolean>read("$[0].active")).isTrue();
+        // sem destino no pedido = as parcelas do contrato
+        assertThat(list.<String>read("$[0].destination")).isEqualTo("INSTALLMENTS");
+    }
+
+    @Test
+    @DisplayName("Destino: as sessões em aberto num contrato → 201; num pagamento sem contrato (avulso) → 400")
+    void destination() {
+        Long ana = scenario.patient("Ana Destino");
+        Long contract = scenario.contract(ana, 10);
+        Map<String, Object> openSessions = scenario.paymentBody(ana, contract, "132.00");
+        openSessions.put("destination", "OPEN_SESSIONS");
+        Map<String, Object> single = scenario.paymentBody(ana, null, "132.00");
+        single.put("destination", "OPEN_SESSIONS");
+
+        scenario.api.post("/api/payments", openSessions).expect(201);
+        scenario.api.post("/api/payments", single).expectError(400, "Só o pagamento de um contrato tem destino.");
+        ApiResponse list = scenario.api.get("/api/payments?patientId=" + ana).expect(200);
+
+        assertThat(list.<String>read("$[0].destination")).isEqualTo("OPEN_SESSIONS");
     }
 
     static Stream<Arguments> invalidPayments() {
