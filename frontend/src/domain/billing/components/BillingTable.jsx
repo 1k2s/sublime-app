@@ -59,21 +59,10 @@ export function BillingTable({
   onViewAccount,
   className,
 }) {
-  if (isLoading || isError || accounts.length === 0) {
-    return (
-      <ListMessage
-        isLoading={isLoading}
-        isError={isError}
-        hasRecords={hasRecords}
-        messages={MESSAGES}
-        className={className}
-      />
-    );
-  }
-
   const columns = [
     {
       key: "patient",
+      skeleton: "lines",
       header: "Paciente",
       cell: (account) => (
         <div className={styles.stack}>
@@ -87,6 +76,7 @@ export function BillingTable({
     },
     {
       key: "balance",
+      skeleton: "lines",
       header: "Saldo",
       align: "right",
       cell: (account) => (
@@ -98,10 +88,11 @@ export function BillingTable({
         </div>
       ),
     },
-    { key: "nextDue", header: "Próximo vencimento", cell: (account) => <NextDue account={account} /> },
+    { key: "nextDue", header: "Próximo vencimento", skeleton: "lines", cell: (account) => <NextDue account={account} /> },
     {
       key: "status",
       header: "Situação",
+      skeleton: "badge",
       cell: (account) => {
         const status = getAccountStatus(account.status);
         return <Badge variant={status.badge}>{status.label}</Badge>;
@@ -116,6 +107,7 @@ export function BillingTable({
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (account) => (
         <IconButton
           label={`Ver a conta de ${account.patientName}`}
@@ -127,6 +119,13 @@ export function BillingTable({
       ),
     },
   ];
+
+  if (isLoading) {
+    return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} className={className} />;
+  }
+  if (isError || accounts.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} className={className} />;
+  }
 
   // A linha inteira abre a conta (o botão do olho continua, para o teclado)
   return (

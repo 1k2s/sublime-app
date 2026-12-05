@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Layers, ListChecks, Lock, Plus, User } from "lucide-react";
 import { Button } from "@/shared/components/Button";
 import { FormField } from "@/shared/components/FormField";
-import { PageLoader } from "@/shared/components/PageLoader";
+import { SkeletonLines } from "@/shared/components/Skeleton";
 import { applyApiFieldErrors } from "@/shared/http/apiFieldErrors";
 import { useTourActions } from "@/shared/tour/useTourActions";
 import { formatDate } from "@/shared/utils/date";
@@ -272,7 +272,7 @@ export function ContractForm({
           </ContractSection>
 
           <ContractSection icon={Layers} title="Plano" description="Os valores dos itens se ajustam ao plano escolhido.">
-            {isCatalogLoading && <PageLoader variant="compact" label="Carregando os planos..." />}
+            {isCatalogLoading && <SkeletonLines lines={2} label="Carregando os planos..." />}
             {isCatalogError && <p className={styles["form-error"]}>Não foi possível carregar os planos.</p>}
             <Controller
               name="planId"

@@ -2,3 +2,8 @@
 .value {
   white-space: nowrap;
 }
+
+/* O título da coluna de valor no carregamento, à direita como o valor */
+.headerSkeleton {
+  margin-left: auto;
+}

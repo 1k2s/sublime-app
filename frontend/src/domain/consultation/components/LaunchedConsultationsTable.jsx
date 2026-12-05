@@ -68,7 +68,7 @@ export function LaunchedConsultationsTable({
   showProvider = false,
   className,
 }) {
-  const isEmpty = isLoading || isError || consultations.length === 0;
+  const isEmpty = !isLoading && (isError || consultations.length === 0);
 
   return (
     <section className={[styles.section, className].filter(Boolean).join(" ")} aria-label="Atendimentos do período">
@@ -91,15 +91,15 @@ export function LaunchedConsultationsTable({
         </div>
       </div>
       {isEmpty ? (
-        <ListMessage
+        <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} className={styles.body} />
+      ) : (
+        <DataTable
+          columns={buildColumns(showProvider)}
+          rows={consultations}
           isLoading={isLoading}
-          isError={isError}
-          hasRecords={hasRecords}
-          messages={MESSAGES}
+          loadingLabel={MESSAGES.loading}
           className={styles.body}
         />
-      ) : (
-        <DataTable columns={buildColumns(showProvider)} rows={consultations} className={styles.body} />
       )}
     </section>
   );

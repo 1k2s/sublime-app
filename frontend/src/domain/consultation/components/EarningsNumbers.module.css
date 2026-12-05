@@ -51,12 +51,16 @@
   font-size: 13px;
 }
 
-/* Erro e carregando ocupam a linha inteira */
-.loading {
-  grid-column: 1 / -1;
-  min-height: 98px;
+/* Carregando: os blocos na altura do valor e do detalhe, para o card não mudar de tamanho */
+.valueSkeleton {
+  margin: 3px 0 2px;
 }
 
+.detailSkeleton {
+  margin: 4px 0 3px;
+}
+
+/* O erro ocupa a linha inteira */
 .error {
   grid-column: 1 / -1;
   margin: 0;

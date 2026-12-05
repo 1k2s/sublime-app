@@ -7,13 +7,13 @@ import { lazy, Suspense, useState } from "react";
 import { useAuth } from "@/domain/auth/context/useAuth";
 import { ROLES } from "@/domain/auth/roles";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { PageLoader } from "@/shared/components/PageLoader";
 import { useTourActions } from "@/shared/tour/useTourActions";
 import { useEarnings, useEarningsSummary, useLaunchedConsultations } from "../api/useConsultations";
 import { MonitorDashboardIcon, TableIcon } from "../components/DashboardTabIcons";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { EarningsNumbers } from "../components/EarningsNumbers";
 import { LaunchedConsultationsTable } from "../components/LaunchedConsultationsTable";
+import { PayoutCompositionSkeleton } from "../components/PayoutCompositionSkeleton";
 import { PeriodSelector } from "../components/PeriodSelector";
 import { ProviderEarningsList } from "../components/ProviderEarningsList";
 import { CUSTOM_PERIOD, DEFAULT_PERIOD, useDashboardPeriod } from "../hooks/useDashboardPeriod";
@@ -106,6 +106,7 @@ export function DashboardPage() {
         <ProviderEarningsList
           className={styles.providers}
           earnings={allProvidersQuery.data}
+          isLoading={allProvidersQuery.isLoading}
           selectedId={providerId}
           onSelect={setProviderId}
         />
@@ -146,7 +147,7 @@ export function DashboardPage() {
       label: "Panorama executivo",
       icon: MonitorDashboardIcon,
       content: periodNotice ?? withProviders(
-        <Suspense fallback={<PageLoader variant="section" label="Carregando o Panorama executivo..." />}>
+        <Suspense fallback={<PayoutCompositionSkeleton withCard label="Carregando o Panorama executivo..." />}>
           <PayoutCompositionChart
             earnings={earningsQuery.data}
             isLoading={isEarningsLoading}

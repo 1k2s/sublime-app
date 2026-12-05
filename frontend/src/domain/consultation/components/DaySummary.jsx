@@ -3,14 +3,31 @@
 // rendimento do dashboard: só os realizados, pela data do lançamento (ver "Rendimento" em
 // Consultation, no domain-model)
 import { formatDate } from "@/shared/utils/date";
-import { PageLoader } from "@/shared/components/PageLoader";
+import { Skeleton, SkeletonStatus } from "@/shared/components/Skeleton";
 import { formatCurrency } from "@/shared/utils/money";
 import { formatChargedAbsenceCount, formatConsultationCount } from "../display/earningsLabels";
 import styles from "./DaySummary.module.css";
 
 export function DaySummary({ summary, isLoading = false }) {
+  // Carregando: os rótulos de verdade e os valores em bloco, no tamanho deles
   if (isLoading || !summary) {
-    return <PageLoader variant="compact" label="Carregando o resumo do dia..." />;
+    return (
+      <div className={styles.summary}>
+        <SkeletonStatus label="Carregando o resumo do dia..." />
+        <div className={styles.block}>
+          <span className={styles.caption}>Hoje</span>
+          <Skeleton width={110} height={15} />
+        </div>
+        <div className={styles.block}>
+          <span className={styles.caption}>Faltas cobradas</span>
+          <Skeleton width={90} height={15} />
+        </div>
+        <div className={styles.block}>
+          <span className={styles.caption}>Rendimento do dia</span>
+          <Skeleton width={120} height={26} radius={8} />
+        </div>
+      </div>
+    );
   }
 
   return (

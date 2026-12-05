@@ -34,10 +34,6 @@ export function AccountSessionsTab({ data, isLoading = false, isError = false })
   const [technique, setTechnique] = useState(ALL);
   const sessions = data?.sessions ?? [];
 
-  if (isLoading || isError || sessions.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={false} messages={MESSAGES} />;
-  }
-
   const techniques = [...new Set(sessions.map((session) => session.techniqueName))];
   const visible = sessions.filter((session) => technique === ALL || session.techniqueName === technique).reverse();
 
@@ -52,11 +48,12 @@ export function AccountSessionsTab({ data, isLoading = false, isError = false })
         </span>
       ),
     },
-    data.hasBeneficiary && { key: "patient", header: "Paciente", cell: (session) => session.patientName },
+    data?.hasBeneficiary && { key: "patient", header: "Paciente", cell: (session) => session.patientName },
     { key: "number", header: "Sessão", cell: (session) => <SessionNumber session={session} /> },
     {
       key: "status",
       header: "Status",
+      skeleton: "badge",
       cell: (session) => (
         <Badge variant={session.status === "ATTENDED" ? "active" : "neutral"}>
           {getConsultationStatusLabel(session.status)}
@@ -66,6 +63,17 @@ export function AccountSessionsTab({ data, isLoading = false, isError = false })
     { key: "provider", header: "Prestador", cell: (session) => session.providerName },
     { key: "value", header: "Valor", align: "right", cell: (session) => formatCurrency(session.baseValue) },
   ].filter(Boolean);
+
+  if (isLoading) {
+    return (
+      <div className={styles.sessions}>
+        <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} compact className={styles.table} />
+      </div>
+    );
+  }
+  if (isError || sessions.length === 0) {
+    return <ListMessage isError={isError} hasRecords={false} messages={MESSAGES} />;
+  }
 
   return (
     <div className={styles.sessions}>
