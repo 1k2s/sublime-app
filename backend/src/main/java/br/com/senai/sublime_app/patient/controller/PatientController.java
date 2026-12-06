@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.senai.sublime_app.patient.dto.AppAccessRequestDTO;
 import br.com.senai.sublime_app.patient.dto.PatientRequestDTO;
 import br.com.senai.sublime_app.patient.dto.PatientResponseDTO;
 import br.com.senai.sublime_app.patient.service.PatientService;
@@ -125,5 +126,24 @@ public class PatientController {
             @Parameter(description = "Identificador do paciente", required = true, example = "1") @PathVariable Long id) {
         patientService.activate(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Criar o acesso ao app", description = """
+            Cria o usuário do paciente no app, com o e-mail do cadastro como login e a senha
+            provisória informada (trocada no primeiro acesso). Responde com o paciente.
+
+            Regras: "Acesso ao app" em Patient, no `docs/domain-model.md`.
+            """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Acesso criado", content = @Content(schema = @Schema(implementation = PatientResponseDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Senha inválida ou regra do acesso violada (o `detail` diz qual)", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Paciente não encontrado", content = @Content),
+            @ApiResponse(responseCode = "409", description = "O paciente já tem acesso, ou o e-mail já é de outro usuário", content = @Content)
+    })
+    @PostMapping("/{id}/app-access")
+    public ResponseEntity<PatientResponseDTO> grantAppAccess(
+            @Parameter(description = "Identificador do paciente", required = true, example = "1") @PathVariable Long id,
+            @Valid @RequestBody AppAccessRequestDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(patientService.grantAppAccess(id, dto));
     }
 }

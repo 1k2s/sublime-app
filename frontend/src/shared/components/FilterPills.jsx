@@ -1,5 +1,5 @@
 // Grupo de pílulas para escolher um valor (ex: filtro de status). Só uma fica ativa.
-// options: [{ label, value, count? }]; count (opcional) aparece ao lado do rótulo (ex: "Atrasados 3")
+// options: [{ label, value, count? }]; count (opcional) aparece ao lado do rótulo (ex: "Em atraso 2")
 import styles from "./FilterPills.module.css";
 
 export function FilterPills({ options, value, onChange, className }) {

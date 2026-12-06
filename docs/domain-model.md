@@ -6,13 +6,14 @@
 > - O **porquê** das decisões principais (contexto e alternativas descartadas)
 >   está nos [ADRs](adr/README.md), linkados em cada regra.
 > - Feature em andamento, quando houver, fica em [`specs/`](specs/README.md).
-> - O que ainda não existe (o estorno do crédito, o app do paciente, o agendamento) está no
+> - O que ainda não existe (o estorno do crédito, o login do beneficiário, o agendamento) está no
 >   [`roadmap.md`](roadmap.md).
 
 ## Índice <!-- omit from toc -->
 
 - [Diagrama entidade-relacionamento](#diagrama-entidade-relacionamento)
 - [`Patient`](#patient)
+  - [Acesso ao app](#acesso-ao-app)
 - [`Technique`](#technique)
 - [`Plan`](#plan)
 - [`PricingGroup`](#pricinggroup)
@@ -46,13 +47,16 @@
   - [Registro e inativação](#registro-e-inativação)
   - [Previsão de recebimento](#previsão-de-recebimento)
   - [Conta do contrato](#conta-do-contrato)
+  - [Destino do pagamento](#destino-do-pagamento)
   - [Mensalidades do Grupo](#mensalidades-do-grupo)
   - [Situação das parcelas](#situação-das-parcelas)
   - [Conta do paciente](#conta-do-paciente)
+  - [Situação do paciente](#situação-do-paciente)
   - [Crédito de contratos anteriores](#crédito-de-contratos-anteriores)
   - [Lista do Financeiro](#lista-do-financeiro)
   - [Numeração das sessões](#numeração-das-sessões)
   - [Leituras da conta](#leituras-da-conta)
+  - [As leituras do app](#as-leituras-do-app)
 
 ## Diagrama entidade-relacionamento
 
@@ -73,6 +77,7 @@ erDiagram
   SESSION_DURATION_PRICE |o--o{ CONTRACT_ITEM : trava
   SESSION_FREQUENCY_PRICE |o--o{ CONTRACT_ITEM : trava
   USER ||--o| PROVIDER : autentica
+  USER |o--o| PATIENT : acessa_o_app
   PROVIDER ||--o{ RETROACTIVE_LAUNCH_GRANT : recebe
   USER ||--o{ RETROACTIVE_LAUNCH_GRANT : libera
   PROVIDER |o--o{ PATIENT : trouxe
@@ -102,6 +107,7 @@ erDiagram
     string addressComplement
     string addressCep
     bigint referringProviderId FK "nullable"
+    bigint userId FK, UK "nullable, o acesso ao app"
     boolean active
   }
 
@@ -232,6 +238,7 @@ erDiagram
     int cardInstallments "1 a 12"
     date paidAt
     string paymentMethod "ENUM"
+    string destination "ENUM, as parcelas ou as sessões em aberto"
     bigint registeredByUserId FK
     boolean active
   }
@@ -298,6 +305,7 @@ inativo; o que é **novo** precisa ser válido.
 | `email` | string, nullable | opcional; formato validado quando informado |
 | `address` | VO embutido (street, numberHouse, city, complement, cep), nullable | `@Embeddable`/`@Embedded`, imutável (sem setter); opcional |
 | `referringProviderId` | FK → Provider, nullable | origem: prestador que trouxe o paciente; `null` = paciente da clínica |
+| `userId` | FK → User, nullable, unique | o acesso ao app (ver "Acesso ao app"); `null` = sem acesso |
 | `active` | boolean | soft delete |
 
 **Origem do paciente (`referringProviderId`):** define qual dos dois percentuais do
@@ -330,6 +338,26 @@ Value Object — não dá para mandar só o `cep`). *Consequência aceita: não 
 caminho para remover um endereço depois de cadastrado.* `referringProviderId`
 segue a regra geral: nulo no `PUT` torna o paciente **da clínica** — o frontend
 deve sempre reenviar a origem atual (formulário preenchido).
+
+### Acesso ao app
+
+O paciente consulta a própria conta pelo app (só leitura; ver "As leituras do app" em `Payment`)
+com um usuário de perfil `PATIENT` ligado ao cadastro
+([ADR 0055](adr/0055-acesso-do-paciente-ao-app.md)).
+- **O admin cria o acesso:** `POST /api/patients/{id}/app-access` com a senha provisória (as regras
+  da senha, ver "Senha" em `User`), que o paciente troca no primeiro acesso. 201 com o paciente; a
+  resposta do paciente traz o `appAccess` (se ele já tem o acesso).
+- **Só o titular da conta**, e **o e-mail do cadastro é o login**. Recusas: paciente inativo (400
+  "O paciente está inativo."), sem e-mail (400 "O paciente precisa de um e-mail no cadastro para ter
+  acesso ao app."), que já tem acesso (409 "O paciente já tem acesso ao app.") ou com o e-mail já
+  usado por outro usuário (409, a regra do e-mail único).
+- **Um usuário por paciente e um paciente por usuário** (a coluna única). O usuário ligado precisa
+  ser `PATIENT` e ter o e-mail do cadastro (a entidade confere).
+- **O usuário do paciente só nasce por aqui:** a tela de Usuários (`/api/users`) recusa criar um
+  `PATIENT` e mudar o perfil de ou para `PATIENT` (400 "O acesso do paciente é criado pelo cadastro
+  do paciente."), e o prestador recusa o usuário de um paciente (400 "O usuário de um paciente não
+  pode ser vinculado a um prestador.").
+- **O beneficiário não tem acesso próprio:** as sessões dele aparecem no app do titular.
 
 **Por que `Patient` não referencia `Contract`:** o relacionamento é sempre
 unidirecional `Contract → Patient`. Uma coleção de contratos no `Patient` faria o
@@ -1067,7 +1095,7 @@ fica preservado ([ADR 0011](adr/0011-contrato-versionado-por-aditivos.md)). Regr
 | `email` | string, unique | e-mail duplicado → 409 (na criação e na atualização); é o login |
 | `password` | string | **hash BCrypt**, nunca a senha digitada; nunca devolvida nas respostas |
 | `passwordChangeRequired` | boolean | senha provisória: o login não emite token até o próprio usuário definir a senha dele (ver "Senha") |
-| `role` | ENUM: `ADMIN` \| `PROVIDER` | perfil, levado no token |
+| `role` | ENUM: `ADMIN` \| `PROVIDER` \| `PATIENT` | perfil, levado no token; o `PATIENT` só nasce pelo paciente (ver "Acesso ao app" em `Patient`) |
 | `active` | boolean | soft delete; inativo não acessa o sistema |
 | `defaultAdmin` | boolean | admin padrão (ver "Admin padrão"); nunca vem do request; vem na resposta, para a tela esconder as ações proibidas |
 
@@ -1083,8 +1111,13 @@ fica preservado ([ADR 0011](adr/0011-contrato-versionado-por-aditivos.md)). Regr
   "Quem lança" e "Leituras" em `Consultation`), os apoios do lançamento
   (`launch-options`, `session-balance`, `patients`, `recent-patients`, `day-summary`),
   `GET /api/techniques` (ativas) e
-  `GET`/`PUT /api/users/me`. Nos demais, 403 "Você não tem permissão para acessar este
-  recurso.".
+  `GET`/`PUT /api/users/me`. O `PATIENT` acessa só as leituras do app (`GET /api/me/account`,
+  `/api/me/sessions`, `/api/me/payments` e `/api/me/contracts/{id}/installments`; ver "As leituras
+  do app" em `Payment`), e essas leituras são só dele. Nos demais, 403 "Você não tem permissão para
+  acessar este recurso.".
+- **O web não abre para o `PATIENT`:** o login (e o primeiro acesso) no web com um paciente mostra
+  "O acesso do paciente é pelo aplicativo da Sublime." e não abre a sessão; o app recusa o login da
+  equipe.
 - Não há cadastro público: usuários são criados pelo `POST /api/users`.
 - **Reativar o usuário** (`PATCH /api/users/{id}/activate`) devolve o acesso. Consequência
   aceita: um token emitido antes da inativação e ainda dentro das 8 horas volta a valer
@@ -1489,8 +1522,8 @@ O pagamento do paciente e a **conta**: o que ele usou comparado com o que pagou.
 `billing`, acima do `consultation` no mapa de módulos: lê o contrato e os atendimentos, e nenhum
 dos dois o conhece. **A dívida é o consumo; as parcelas do contrato são a referência** do que se
 espera receber ([ADR 0044](adr/0044-conta-do-paciente-pelo-consumo.md)). A conta é calculada na
-leitura, nunca gravada. Só o `ADMIN` acessa (registra, inativa e lê); o prestador não recebe pelo
-sistema.
+leitura, nunca gravada. O `ADMIN` registra, inativa e lê; o paciente lê só a própria conta, pelo
+app (ver "As leituras do app"); o prestador não recebe pelo sistema.
 
 | Atributo | Tipo | Observação |
 |---|---|---|
@@ -1502,6 +1535,7 @@ sistema.
 | `cardInstallments` | int | o "parcelado em" do cartão, de 1 a 12 (`CHECK`); maior que 1 só no crédito |
 | `paidAt` | date | a data do pagamento; não futura (no fuso da clínica) |
 | `paymentMethod` | ENUM `PaymentMethod` | a forma deste pagamento (a do contrato é só a referência do combinado) |
+| `destination` | ENUM `PaymentDestination` | a que o pagamento se refere: `INSTALLMENTS` (as parcelas, o padrão) ou `OPEN_SESSIONS` (as sessões em aberto, só num contrato); ver "Destino do pagamento" |
 | `registeredByUserId` | FK → User | quem registrou (o usuário logado) |
 | `active` | boolean | soft delete |
 
@@ -1520,7 +1554,8 @@ pode mudar.
   pagamento não pode ser futura."); forma entre Pix, cartão de crédito, cartão de débito e dinheiro
   ("Forma de pagamento não aceita: use Pix, cartão de crédito, cartão de débito ou dinheiro.": o
   boleto entra com um gateway); o contrato do paciente como titular ("O contrato não pertence a
-  este paciente."). Pagamento em contrato **cancelado ou terminado** é aceito: é assim que o
+  este paciente."); as sessões em aberto só como destino de um contrato ("Só o pagamento de um
+  contrato tem destino."). Pagamento em contrato **cancelado ou terminado** é aceito: é assim que o
   paciente quita a dívida de um contrato que já terminou.
 - **O cartão parcelado é um pagamento só:** uma passada na maquininha é uma transação, um
   registro, inativado de uma vez. Para o paciente, o bruto inteiro conta na data do pagamento.
@@ -1556,15 +1591,39 @@ de versões** (cada aditivo é uma versão nova):
 - **Avisos** (o tipo e os dados; a tela monta o texto): parcelas vencidas (a quantidade, o que
   falta delas e a mais antiga), sessões além do contratado (por técnica), contrato cancelado com
   saldo devedor.
-- **Sugestões do pagamento** (só as que valem, sem repetir o mesmo valor): **a parcela em aberto**
-  (o que falta da vencida mais antiga, ou da próxima, com o vencimento), **todas as parcelas em
-  aberto** (o que falta do valor parcelado da versão) e **o saldo devedor** (devido − pago, quando
-  maior que zero; ex: parcelas quitadas, mas 2 sessões além das contratadas, que as parcelas não
-  cobrem).
-- **Situação:** **atrasado** (alguma parcela vencida em aberto, mesmo com saldo credor: pagou parte,
-  mas não a parcela combinada); senão, pelo saldo: **devendo**, **com crédito** ou **em dia**. O
-  contrato que terminou nunca fica atrasado (as parcelas em aberto dele são "não cobradas", abaixo):
-  vale só pelo saldo.
+- **Sugestões do pagamento** (só as que valem, sem repetir o mesmo valor), cada uma com o destino
+  que o pagamento leva ao escolhê-la (ver "Destino do pagamento"): **a parcela em aberto** (o que
+  falta da vencida mais antiga, ou da próxima, com o vencimento) e **todas as parcelas em aberto**
+  (o que falta do valor parcelado da versão), para as parcelas; **as sessões em aberto** (o que falta
+  delas; sempre que houver, mesmo com o valor de outra sugestão, porque é ela que escolhe o
+  destino), para elas; e **o saldo de atendimentos** (devido − pago, quando maior que zero; ex:
+  parcelas quitadas, mas 2 sessões além das contratadas), para as sessões em aberto quando houver
+  alguma (o que passar vai para as parcelas), senão para as parcelas.
+- **Situação e status:** ver "Situação do paciente". O saldo negativo do contrato vigente não é
+  dívida: quem usou mais do que pagou, sem parcela vencida, está em dia.
+
+### Destino do pagamento
+
+Cada pagamento de contrato diz a que se refere, escolhido por quem registra: **as parcelas do
+contrato** (o padrão) ou **as sessões em aberto**, a baixa por título das contas a receber
+([ADR 0057](adr/0057-destino-do-pagamento.md)). Ex: com uma Quiropraxia fora do contrato
+(R$ 231,00) antes da 2ª parcela, R$ 668,00 para as parcelas pagam a parcela e deixam a Quiropraxia
+em aberto; R$ 231,00 para as sessões em aberto pagam a Quiropraxia e deixam a parcela como estava.
+- **As sessões em aberto** são as que as parcelas não cobrem: as **fora do contrato** (o de-para,
+  pelo valor da sessão) e as **além do contratado** (as de um item por duração acima das
+  contratadas, pela ordem do atendimento, a mesma da numeração, pelo valor da sessão travado no
+  item). O que foi pago para elas quita da mais antiga para a mais recente.
+- **As parcelas recebem** os pagamentos para elas, o crédito recebido de contratos anteriores e o
+  que os pagamentos para as sessões em aberto passarem do total delas. **O em aberto recebe** os
+  pagamentos para ele e o que o pago das parcelas passar do total do contrato.
+- **O saldo não muda:** continua pago − devido. O destino só decide o que está pago das parcelas
+  (a "Situação das parcelas" e o pago antes do aditivo usam só esse) e do em aberto.
+- **O avulso não tem destino** (não tem parcelas): as sessões em aberto num pagamento sem contrato →
+  400 "Só o pagamento de um contrato tem destino."; os pagamentos de antes do destino são das
+  parcelas.
+- **No registro (web), o destino vem da sugestão escolhida** (ver "Conta do contrato"); só o "Outro
+  valor" pergunta ("Esse valor vai para"), e só num contrato com sessões em aberto. A lista de
+  pagamentos mostra a etiqueta "Sessões em aberto".
 
 ### Mensalidades do Grupo
 
@@ -1587,8 +1646,9 @@ As parcelas de cada versão (o cronograma do contrato, ver "Valor e parcelas" em
 pago que vale para elas, **distribuído pela ordem de vencimento**
 ([ADR 0048](adr/0048-valor-parcelado-gravado-por-versao.md)):
 - **O pago das parcelas da versão atual:** o pago da cadeia − o pago antes do aditivo (o total da
-  versão − o `installmentBase`), **limitado entre 0 e o `installmentBase`**. Aqui o pago são os
-  pagamentos + o crédito recebido, **sem tirar o crédito enviado**: transferir o crédito de um
+  versão − o `installmentBase`), **limitado entre 0 e o `installmentBase`**. Aqui o pago é o das
+  parcelas (os pagamentos para elas + o crédito recebido, ver "Destino do pagamento"), **sem tirar o
+  crédito enviado**: transferir o crédito de um
   contrato terminado não desfaz as parcelas que ele pagou. Numa versão
   substituída, o que entrou enquanto ela valeu (o pago antes do aditivo seguinte − o pago antes
   dela), com o mesmo limite.
@@ -1615,10 +1675,34 @@ pago que vale para elas, **distribuído pela ordem de vencimento**
   "Registrar pagamento": não há o que pagar.
 - **O avulso** (`SingleSessionAccount`): os atendimentos ativos sem contrato do paciente (o
   caso 3: o atendimento entra como débito) e os pagamentos sem contrato. Sugestão: o **débito em
-  aberto**; aviso: o avulso em aberto. Sem parcelas: nunca fica atrasado.
+  aberto**; aviso: o avulso em aberto. Sem parcelas: nunca fica em atraso; pelo saldo, **em aberto**
+  (negativo) ou **com crédito** (positivo), ver "Situação do paciente".
 - **Contrato e avulso são contas separadas:** o crédito de uma não passa para a outra.
 - **O beneficiário** vê na conta dele só o que é dele (o avulso e os contratos em que ele é
   titular): o atendimento dele pelo contrato do titular fica na conta do titular.
+
+### Situação do paciente
+
+O que o paciente precisa acertar em cada conta (um contrato ou o avulso), a mesma no web e no app
+(`PatientSituation`, [ADR 0058](adr/0058-situacao-do-paciente.md)): uma linha por caso, cada uma com
+o valor e de onde ele vem; sem linhas, **em dia**.
+- **Contrato vigente:** **em atraso** (o que falta das parcelas vencidas; "parcela do contrato") e
+  **em aberto** (o que falta das sessões em aberto, ver "Destino do pagamento"; "fora do contrato"
+  e/ou "além do contratado"), as duas linhas juntas quando houver as duas. **O saldo não entra:** o
+  saldo pelo consumo fica negativo entre um vencimento e outro, e quem usou mais do que pagou, sem
+  parcela vencida, está em dia.
+- **Contrato terminado** (vencido, encerrado ou cancelado): as parcelas acabaram, e vale o saldo:
+  **devendo** (negativo) ou **com crédito** (positivo), "saldo do contrato".
+- **Avulso:** **em aberto** (saldo negativo) ou **com crédito** (positivo), "sessão avulsa".
+- **O status** (da conta e do paciente) é o caso mais grave: **em atraso → devendo → em aberto →
+  com crédito → em dia** (o devendo, de um contrato terminado, pesa mais que o em aberto do
+  vigente). O do paciente é o mais grave entre as contas.
+- **O a receber:** em atraso + devendo + em aberto, somando as contas (o crédito fica de fora).
+- **O saldo de atendimentos** é o saldo (pago − consumido), mostrado sem cor: quem diz se o paciente
+  deve é a situação.
+- **Na tela:** o Resumo da conta (web) e o app mostram uma fileira por caso (o selo, de onde vem e o
+  valor) ou "Em dia", com a próxima parcela no rodapé; no Resumo, o saldo de atendimentos fica ao
+  lado do consumido, e o aviso de parcela vencida sai do cartão (a situação já mostra o atraso).
 
 ### Crédito de contratos anteriores
 
@@ -1648,20 +1732,21 @@ titular, como uma **transferência gravada** (`BalanceTransfer`,
 Uma linha por paciente com conta:
 - **Quem entra:** o paciente com algum contrato na conta ou com avulso lançado ou pago, inclusive o
   paciente inativado com saldo.
-- **O saldo** é a soma das contas; **a situação** é avaliada conta a conta, nesta prioridade:
-  atrasado (alguma parcela vencida em aberto, em qualquer contrato) → devendo (alguma conta com
-  saldo devedor) → com crédito (alguma com saldo credor) → em dia.
-- **Próximo vencimento:** a parcela vencida mais antiga, entre os contratos (com a quantidade de
-  vencidas e o que falta delas); sem vencida, a próxima a vencer.
-- **Ordem:** os atrasados, da parcela vencida mais antiga para a mais recente; depois os devendo,
-  do maior saldo devedor para o menor; depois os outros, por nome (palavra a palavra, com os
-  acentos do português: "Ana Zélia" antes de "Anabela").
+- **As colunas** (uma linha por célula, sem os avisos; o resto fica na conta do paciente):
+  **Paciente**; **Situação** (um selo por caso que ele tem em alguma conta, `situationKinds`, ou "Em
+  dia"); **A receber** ("—" quando zero); **Saldo de atendimentos** (a soma dos saldos); e
+  **Próximo vencimento**. Ver "Situação do paciente".
+- **Próximo vencimento:** a parcela vencida mais antiga, entre os contratos (vermelha, com a
+  quantidade de vencidas); sem vencida, a próxima a vencer.
+- **Ordem, pelo status:** os em atraso, da parcela vencida mais antiga para a mais recente; depois
+  os devendo e então os em aberto, cada grupo do maior a receber para o menor; depois os outros, por
+  nome (palavra a palavra, com os acentos do português: "Ana Zélia" antes de "Anabela").
 - **Sem N+1:** a lista inteira sai de no máximo 5 consultas, qualquer que seja o número de
   pacientes (todas as versões dos contratos com os itens, o consumo, os pagamentos, as
   transferências de crédito e os pacientes só do avulso), com as cadeias de versões montadas em
   memória e as somas em Java.
-- Os filtros da tela são pelos campos da resposta (devendo = saldo negativo; atrasados =
-  `hasOverdue`; com crédito = saldo positivo): um paciente pode estar em dois.
+- **Os filtros** (Todos, Em atraso, Em aberto, Devendo, Com crédito) são pelos casos da resposta
+  (`situationKinds`): um paciente pode estar em dois.
 
 ### Numeração das sessões
 
@@ -1677,11 +1762,13 @@ Os atendimentos de um contrato numerados ("7ª de 6"), pelo backend (`ContractSe
 ### Leituras da conta
 
 Todas do `ADMIN`, calculadas na leitura (nada é gravado):
-- `GET /api/billing/accounts`: a lista do Financeiro, já na ordem.
+- `GET /api/billing/accounts`: a lista do Financeiro, já na ordem, com o saldo de atendimentos, o
+  a receber (`receivable`), os casos da situação (`situationKinds`), o status e o próximo
+  vencimento de cada paciente.
 - `GET /api/billing/patients/{id}/account`: cada contrato na conta (o status do contrato, o
   consumido, as mensalidades, o devido, o pago e o % do total, o crédito recebido e o enviado, o
-  saldo, a situação, o resumo das parcelas, os itens, os avisos e as sugestões) e o avulso (nulo,
-  sem atendimento nem pagamento sem contrato).
+  saldo, o status e a situação, o resumo das parcelas, os itens, os avisos e as sugestões com o
+  destino) e o avulso (nulo, sem atendimento nem pagamento sem contrato), também com a situação.
 - `GET /api/billing/patients/{id}/transfers`: as transferências de crédito entre os contratos do
   paciente, da mais recente para a mais antiga, com os dois contratos (o plano e o aditivo), para
   o histórico de pagamentos.
@@ -1695,3 +1782,31 @@ Todas do `ADMIN`, calculadas na leitura (nada é gravado):
   recente para o mais antigo, com o contrato (o plano e o aditivo) e a taxa.
 - `POST /api/payments/preview`: a taxa e a previsão de recebimento, sem gravar, com as mesmas
   validações do registro.
+
+### As leituras do app
+
+As leituras do paciente no app, só do perfil `PATIENT` (ver "Acesso ao app" em `Patient`), presas
+ao token ([ADR 0056](adr/0056-leituras-do-paciente-presas-ao-token.md)): **o paciente sai do
+usuário logado, nunca da URL**. Sem paciente ligado ao usuário: 404 ("Nenhum paciente ligado a este
+acesso."). São um recorte das contas do Financeiro, do mesmo cálculo: os números são sempre os mesmos.
+- `GET /api/me/account`: cada contrato em que ele é titular (o vigente e os encerrados), com o
+  plano, a vigência, o status, o total, o pago, o saldo, a situação, as sessões usadas e
+  contratadas de cada item, o resumo das parcelas e o detalhe do contrato (cada item com a técnica,
+  a duração, a frequência, o valor da sessão e o total; a forma combinada, o número e o valor das
+  parcelas e o 1º vencimento); e o avulso (o devido, o pago, o saldo e a situação).
+- `GET /api/me/sessions`: as sessões dos contratos em que ele é titular (as do beneficiário
+  também, com quem foi atendido) e as avulsas dele, da mais recente para a mais antiga, com o
+  fisioterapeuta, o status, o número ("3ª de 12"), a etiqueta (além do contratado, fora do
+  contrato) e o valor (vazio nas aulas do Grupo, cuja dívida é a mensalidade).
+- `GET /api/me/payments`: os pagamentos ativos, do mais recente para o mais antigo, com a forma, as
+  parcelas do cartão e o contrato (o id da versão atual da cadeia, para o pagamento de antes do
+  aditivo aparecer no contrato escolhido).
+- `GET /api/me/contracts/{id}/installments`: as parcelas da **versão atual** de um contrato dele
+  (qualquer versão leva à atual), cada uma com o vencimento, o valor, o pago, o que falta e a
+  situação, e o pago antes do aditivo. O contrato de outro paciente responde 404, como o
+  inexistente (a resposta não confirma que ele existe).
+- **Nunca saem para o paciente:** o repasse, o percentual do prestador, a comissão, o líquido e a
+  taxa do cartão, as sugestões de pagamento e os avisos do Financeiro.
+- **Sem N+1:** as sessões de todos os contratos numa consulta só; o número de consultas das
+  sessões, dos pagamentos e das parcelas não cresce com os lançamentos (a cadeia de versões é lida
+  uma por aditivo, como no Financeiro).

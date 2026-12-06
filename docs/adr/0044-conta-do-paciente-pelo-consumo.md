@@ -1,6 +1,6 @@
 # 0044 — A conta do paciente pelo consumo, com as parcelas como referência
 
-- **Status:** aceito
+- **Status:** aceito (em parte substituído por [0058](0058-situacao-do-paciente.md))
 - **Data:** 2026-11-27
 
 ## Contexto

@@ -54,7 +54,8 @@ function toRows(payments, transfers) {
 
 // A aba Pagamentos: os pagamentos do paciente, ativos e inativos, e o crédito de contratos
 // anteriores aplicado num contrato novo (a transferência de saldo, que não é dinheiro: sem taxa e
-// sem "Inativar"). O pagamento inativado fica apagado, com a data e o bruto riscados, sem o botão.
+// sem "Inativar"). O pagamento das sessões em aberto leva a etiqueta (o destino, ver "Destino do
+// pagamento" em Payment, no domain-model). O pagamento inativado fica apagado, com a data e o bruto riscados, sem o botão.
 // "Inativar" pede confirmação (corrige um registro errado: não é estorno). payments e transfers: os
 // da API
 export function AccountPaymentsTab({
@@ -84,6 +85,11 @@ export function AccountPaymentsTab({
             <span className={styles.detail}>
               {row.kind === "payment" ? contractOf(row.payment) : transferContractsOf(row.transfer)}
             </span>
+            {row.kind === "payment" && row.payment.destination === "OPEN_SESSIONS" && (
+              <Badge variant="warning" className={styles.destination}>
+                Sessões em aberto
+              </Badge>
+            )}
           </div>
         );
       },

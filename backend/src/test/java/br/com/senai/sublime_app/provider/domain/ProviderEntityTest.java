@@ -82,6 +82,16 @@ class ProviderEntityTest {
         }
 
         @Test
+        @DisplayName("Recusa o usuário do app de um paciente")
+        void rejectsPatientUser() {
+            UserEntity patientUser = new UserEntity("paciente@email.com", "hash", Role.PATIENT);
+
+            assertThatThrownBy(() -> new ProviderEntity(patientUser, "Ana", null, null))
+                    .isInstanceOf(BusinessRuleException.class)
+                    .hasMessage("O usuário de um paciente não pode ser vinculado a um prestador.");
+        }
+
+        @Test
         @DisplayName("Recusa nome nulo ou em branco")
         void rejectsMissingName() {
             assertThatThrownBy(() -> new ProviderEntity(activeUser(), null, null, null))

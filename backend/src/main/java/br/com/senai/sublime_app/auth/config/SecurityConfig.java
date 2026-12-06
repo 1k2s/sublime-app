@@ -32,6 +32,7 @@ public class SecurityConfig {
 
     private static final String ADMIN = Role.ADMIN.name();
     private static final String PROVIDER = Role.PROVIDER.name();
+    private static final String PATIENT = Role.PATIENT.name();
 
     // Id só numérico: um {id} simples casaria com qualquer rota nova de um segmento
     // (ex: /api/consultations/resumo), que nasceria aberta ao PROVIDER
@@ -65,6 +66,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/techniques").hasAnyRole(ADMIN, PROVIDER)
                 .requestMatchers(HttpMethod.GET, "/api/users/me").hasAnyRole(ADMIN, PROVIDER)
                 .requestMatchers(HttpMethod.PUT, "/api/users/me").hasAnyRole(ADMIN, PROVIDER)
+                // PATIENT: só as leituras da própria conta no app (o paciente vem do token, no
+                // service). Também rota a rota
+                .requestMatchers(HttpMethod.GET, "/api/me/account", "/api/me/sessions", "/api/me/payments",
+                        "/api/me/contracts/{id:\\d+}/installments")
+                        .hasRole(PATIENT)
                 // Todo o resto: só ADMIN. Esquecer de configurar um endpoint nega o acesso,
                 // nunca o abre
                 .anyRequest().hasRole(ADMIN))

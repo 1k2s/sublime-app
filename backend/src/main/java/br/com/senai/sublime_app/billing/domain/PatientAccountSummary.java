@@ -15,9 +15,10 @@ import br.com.senai.sublime_app.pricing.domain.Money;
 
 // As contas de um paciente juntas: os contratos que aparecem na conta e o avulso (contas
 // separadas). Ver "Conta do paciente" em Payment, no domain-model:
-// - o saldo é a soma das contas (a visão geral da lista);
-// - a situação é avaliada conta a conta: atrasado (alguma parcela vencida em aberto) → devendo
-//   (alguma conta com saldo devedor) → com crédito (alguma com saldo credor) → em dia;
+// - o saldo de atendimentos é a soma dos saldos das contas (pago − consumido);
+// - a situação junta a de cada conta: os casos que o paciente tem (em atraso, devendo, em aberto,
+//   com crédito), o "a receber" (a soma do em atraso, do devendo e do em aberto) e o status, que é
+//   o caso mais grave (ver AccountStatus);
 // - o próximo vencimento: a parcela vencida mais antiga entre os contratos; sem vencida, a
 //   próxima a vencer;
 // - os avisos de todas as contas.
@@ -33,6 +34,7 @@ public final class PatientAccountSummary {
     private final List<ContractAccount> contracts;
     private final SingleSessionAccount singleSession;
     private final BigDecimal balance;
+    private final List<PatientSituation> situations;
     private final AccountStatus status;
 
     private PatientAccountSummary(PatientEntity patient, List<ContractAccount> contracts,
@@ -41,7 +43,10 @@ public final class PatientAccountSummary {
         this.contracts = contracts;
         this.singleSession = singleSession;
         this.balance = sum(contracts.stream().map(ContractAccount::balance), singleSession.balance());
-        this.status = statusOf();
+        this.situations = Stream.concat(contracts.stream().map(ContractAccount::situation),
+                Stream.of(singleSession.situation())).toList();
+        this.status = situations.stream().map(PatientSituation::status).min(Comparator.naturalOrder())
+                .orElse(AccountStatus.UP_TO_DATE);
     }
 
     // contractAccounts = as contas dos contratos em que o paciente é titular (as que não aparecem
@@ -56,9 +61,9 @@ public final class PatientAccountSummary {
         return new PatientAccountSummary(patient, shown, singleSession);
     }
 
-    // A ordem da lista do Financeiro: os atrasados, da parcela vencida mais antiga para a mais
-    // recente; os devendo, do maior saldo devedor para o menor; os outros por nome. Um comparador
-    // novo a cada chamada (o Collator não é seguro entre threads)
+    // A ordem da lista do Financeiro, pelo status: os em atraso, da parcela vencida mais antiga
+    // para a mais recente; os devendo e os em aberto, do maior "a receber" para o menor; os outros
+    // por nome. Um comparador novo a cada chamada (o Collator não é seguro entre threads)
     public static Comparator<PatientAccountSummary> listOrder() {
         Comparator<PatientAccountSummary> byName = Comparator.comparing(summary -> summary.patient().getName(),
                 wordByWord(Collator.getInstance(PT_BR)));
@@ -66,7 +71,7 @@ public final class PatientAccountSummary {
                 .thenComparing((first, second) -> switch (first.status()) {
                     case LATE -> first.oldestOverdueDate().orElseThrow()
                             .compareTo(second.oldestOverdueDate().orElseThrow());
-                    case OWING -> first.balance().compareTo(second.balance());
+                    case OWING, OPEN -> second.receivable().amount().compareTo(first.receivable().amount());
                     case CREDIT, UP_TO_DATE -> 0;
                 })
                 .thenComparing(byName);
@@ -103,27 +108,28 @@ public final class PatientAccountSummary {
                 singleSession.paid().amount()));
     }
 
-    // A soma dos saldos (positivo = credor; negativo = devedor)
+    // O saldo de atendimentos: a soma dos saldos (positivo = credor; negativo = devedor)
     public BigDecimal balance() {
         return balance;
     }
 
+    // O caso mais grave entre as contas (ver AccountStatus)
     public AccountStatus status() {
         return status;
     }
 
-    private AccountStatus statusOf() {
-        if (hasOverdue()) {
-            return AccountStatus.LATE;
-        }
-        List<BigDecimal> balances = new ArrayList<>(contracts.stream().map(ContractAccount::balance).toList());
-        balances.add(singleSession.balance());
-        if (balances.stream().anyMatch(balance -> balance.signum() < 0)) {
-            return AccountStatus.OWING;
-        }
-        return balances.stream().anyMatch(balance -> balance.signum() > 0)
-                ? AccountStatus.CREDIT
-                : AccountStatus.UP_TO_DATE;
+    // Os casos que o paciente tem em alguma conta, na ordem da prioridade; vazio = em dia
+    public List<PatientSituation.Kind> situationKinds() {
+        return Stream.of(PatientSituation.Kind.LATE, PatientSituation.Kind.OWING, PatientSituation.Kind.OPEN,
+                PatientSituation.Kind.CREDIT)
+                .filter(kind -> situations.stream().anyMatch(situation -> situation.has(kind)))
+                .toList();
+    }
+
+    // O que o paciente tem para acertar agora, somando as contas
+    public Money receivable() {
+        return Money.of(situations.stream().map(situation -> situation.receivable().amount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     public boolean hasOverdue() {
@@ -174,12 +180,13 @@ public final class PatientAccountSummary {
         return singleSession;
     }
 
-    // 0 = atrasado; 1 = devendo; 2 = os outros
+    // 0 = em atraso; 1 = devendo; 2 = em aberto; 3 = os outros (com crédito e em dia, por nome)
     private int listRank() {
         return switch (status()) {
             case LATE -> 0;
             case OWING -> 1;
-            case CREDIT, UP_TO_DATE -> 2;
+            case OPEN -> 2;
+            case CREDIT, UP_TO_DATE -> 3;
         };
     }
 

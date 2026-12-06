@@ -37,8 +37,11 @@ public final class ApiScenario {
 
     private static final AtomicLong SEQUENCE = new AtomicLong(System.currentTimeMillis() % 1_000_000_000L * 10);
     private static final String ADMIN_PASSWORD = "senha-de-teste";
+    private static final String PATIENT_PROVISIONAL_PASSWORD = "Provisoria@2026";
+    private static final String PATIENT_PASSWORD = "Paciente@2026";
 
     public final ApiTestClient api;
+    private final String adminEmail;
     public final LocalDate today = LocalDate.now();
 
     private final PlanRepository planRepository;
@@ -60,7 +63,8 @@ public final class ApiScenario {
         // pelo PasswordEncoder da aplicação; o resto, pela API
         UserEntity admin = context.getBean(UserRepository.class).save(new UserEntity(uniqueEmail("admin"),
                 context.getBean(PasswordEncoder.class).encode(ADMIN_PASSWORD), Role.ADMIN));
-        api.login(admin.getEmail(), ADMIN_PASSWORD);
+        this.adminEmail = admin.getEmail();
+        api.login(adminEmail, ADMIN_PASSWORD);
         Long providerUserId = api.post("/api/users", body("email", uniqueEmail("prestador"), "password", "Prestador@2026",
                 "role", "PROVIDER")).expect(201).id();
         this.providerId = api.post("/api/providers", body("userId", providerUserId, "name", "Prestador de teste"))
@@ -74,6 +78,35 @@ public final class ApiScenario {
     public Long patient(String name) {
         String cpf = String.format("%011d", SEQUENCE.incrementAndGet() % 100_000_000_000L);
         return api.post("/api/patients", body("name", name, "cpf", cpf, "birthDate", "1990-01-01")).expect(201).id();
+    }
+
+    // Um paciente com e-mail: o login do app
+    public AppPatient patientWithEmail(String name) {
+        String cpf = String.format("%011d", SEQUENCE.incrementAndGet() % 100_000_000_000L);
+        String email = uniqueEmail("paciente");
+        Long id = api.post("/api/patients", body("name", name, "cpf", cpf, "birthDate", "1990-01-01", "email", email))
+                .expect(201).id();
+        return new AppPatient(id, email);
+    }
+
+    public ApiResponse grantAppAccess(Long patientId) {
+        return api.post("/api/patients/" + patientId + "/app-access", body("password", PATIENT_PROVISIONAL_PASSWORD));
+    }
+
+    // Cria o acesso e entra como o paciente, pelo primeiro acesso, como no app. Daqui em diante, as
+    // chamadas vão com o token do paciente (enterAsAdmin volta)
+    public void enterAsPatient(AppPatient patient) {
+        grantAppAccess(patient.id()).expect(201);
+        api.post("/api/auth/first-access", body("email", patient.email(), "provisionalPassword",
+                PATIENT_PROVISIONAL_PASSWORD, "newPassword", PATIENT_PASSWORD)).expect(200);
+        api.login(patient.email(), PATIENT_PASSWORD);
+    }
+
+    public void enterAsAdmin() {
+        api.login(adminEmail, ADMIN_PASSWORD);
+    }
+
+    public record AppPatient(Long id, String email) {
     }
 
     // O pedido do cadastro do contrato (Evolução, PIX, 3 parcelas, RPG semanal), para o teste mudar

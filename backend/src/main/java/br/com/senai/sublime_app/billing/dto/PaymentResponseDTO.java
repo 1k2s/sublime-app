@@ -3,6 +3,7 @@ package br.com.senai.sublime_app.billing.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import br.com.senai.sublime_app.billing.domain.PaymentDestination;
 import br.com.senai.sublime_app.billing.domain.PaymentEntity;
 import br.com.senai.sublime_app.billing.domain.Receivables;
 import br.com.senai.sublime_app.contract.domain.ContractEntity;
@@ -25,6 +26,7 @@ public record PaymentResponseDTO(
         PaymentMethod paymentMethod,
         int cardInstallments,
         LocalDate paidAt,
+        PaymentDestination destination,
         boolean active
 
 ) {
@@ -43,6 +45,7 @@ public record PaymentResponseDTO(
                 payment.getPaymentMethod(),
                 payment.getCardInstallments(),
                 payment.getPaidAt(),
+                payment.getDestination(),
                 payment.isActive());
     }
 }

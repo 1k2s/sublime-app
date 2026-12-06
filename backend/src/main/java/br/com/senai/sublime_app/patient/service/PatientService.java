@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.senai.sublime_app.patient.domain.Address;
 import br.com.senai.sublime_app.patient.domain.PatientEntity;
 import br.com.senai.sublime_app.patient.dto.AddressDTO;
+import br.com.senai.sublime_app.patient.dto.AppAccessRequestDTO;
 import br.com.senai.sublime_app.patient.dto.PatientRequestDTO;
 import br.com.senai.sublime_app.patient.dto.PatientResponseDTO;
 import br.com.senai.sublime_app.patient.repository.PatientRepository;
@@ -15,16 +16,21 @@ import br.com.senai.sublime_app.provider.domain.ProviderEntity;
 import br.com.senai.sublime_app.provider.repository.ProviderRepository;
 import br.com.senai.sublime_app.shared.exception.ConflictException;
 import br.com.senai.sublime_app.shared.exception.ResourceNotFoundException;
+import br.com.senai.sublime_app.user.enums.Role;
+import br.com.senai.sublime_app.user.service.UserService;
 
 @Service
 public class PatientService {
 
     private final PatientRepository patientRepository;
     private final ProviderRepository providerRepository;
+    private final UserService userService;
 
-    public PatientService(PatientRepository patientRepository, ProviderRepository providerRepository) {
+    public PatientService(PatientRepository patientRepository, ProviderRepository providerRepository,
+            UserService userService) {
         this.patientRepository = patientRepository;
         this.providerRepository = providerRepository;
+        this.userService = userService;
     }
 
     /**
@@ -113,6 +119,16 @@ public class PatientService {
     public void activate(Long id) {
         PatientEntity patient = getPatientOrThrow(id);
         patient.activate();
+    }
+
+    // O acesso do paciente ao app: a entidade confere as regras e só então o usuário PATIENT é
+    // criado, com o e-mail do cadastro e a senha provisória, na mesma transação (se o e-mail já
+    // é de outro usuário, o 409 desfaz tudo). Ver "Acesso ao app" em Patient, no domain-model
+    @Transactional
+    public PatientResponseDTO grantAppAccess(Long id, AppAccessRequestDTO dto) {
+        PatientEntity patient = getPatientOrThrow(id);
+        patient.grantAppAccess(email -> userService.createWithProvisionalPassword(email, dto.password(), Role.PATIENT));
+        return PatientResponseDTO.fromEntity(patient);
     }
 
     // Centraliza a busca + erro de "não encontrado", usada por findById, update e deactivate

@@ -6,6 +6,7 @@ import java.util.Objects;
 import br.com.senai.sublime_app.shared.exception.BusinessRuleException;
 import br.com.senai.sublime_app.shared.exception.ConflictException;
 import br.com.senai.sublime_app.user.domain.UserEntity;
+import br.com.senai.sublime_app.user.enums.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -139,6 +140,10 @@ public class ProviderEntity {
         }
         if (!user.isActive()) {
             throw new BusinessRuleException("O usuário está inativo.");
+        }
+        // O usuário do app de um paciente nunca vira prestador (o acesso dele é só à própria conta)
+        if (user.getRole() == Role.PATIENT) {
+            throw new BusinessRuleException("O usuário de um paciente não pode ser vinculado a um prestador.");
         }
     }
 

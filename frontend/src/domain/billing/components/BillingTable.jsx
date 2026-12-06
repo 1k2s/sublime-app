@@ -5,9 +5,7 @@ import { IconButton } from "@/shared/components/IconButton";
 import { ListMessage } from "@/shared/components/ListMessage";
 import { formatDate } from "@/shared/utils/date";
 import { formatCurrency } from "@/shared/utils/money";
-import { formatContractLabels } from "../display/accountLabels";
-import { formatBalance, getAccountStatus, getBalanceTone } from "../display/accountStatus";
-import { formatWarnings } from "../display/accountWarnings";
+import { formatBalance, getAccountStatus } from "../display/accountStatus";
 import styles from "./BillingTable.module.css";
 
 const MESSAGES = {
@@ -18,34 +16,33 @@ const MESSAGES = {
   emptyHint: "As contas aparecem com o primeiro contrato ou atendimento avulso.",
 };
 
-// O próximo vencimento: a parcela vencida mais antiga (em vermelho, com quantas são e o total em
-// atraso) ou, sem vencida, a próxima e o valor. Tudo vem pronto da API (ver "Lista do Financeiro"
-// em Payment, no domain-model)
+// O próximo vencimento, numa linha: a parcela vencida mais antiga (em vermelho, "01/12 · vencida"
+// ou "01/11 · 2 vencidas") ou, sem vencida, a data da próxima. Tudo vem pronto da API (ver "Lista do
+// Financeiro" em Payment, no domain-model)
 function NextDue({ account }) {
   if (account.hasOverdue) {
     const count = account.overdueCount > 1 ? `${account.overdueCount} vencidas` : "vencida";
     return (
-      <div className={styles.stack}>
-        <span className={styles.late}>
-          {formatDate(account.oldestOverdueDate, "dd/MM")} · {count}
-        </span>
-        <span className={styles.detail}>{formatCurrency(account.overdueAmount)} em atraso</span>
-      </div>
+      <span className={styles.late}>
+        {formatDate(account.oldestOverdueDate, "dd/MM")} · {count}
+      </span>
     );
   }
-  if (account.nextDue) {
-    return (
-      <div className={styles.stack}>
-        <span className={styles.name}>{formatDate(account.nextDue.dueDate, "dd/MM")}</span>
-        <span className={styles.detail}>{formatCurrency(account.nextDue.amount)}</span>
-      </div>
-    );
-  }
+  if (account.nextDue) return <span className={styles.name}>{formatDate(account.nextDue.dueDate, "dd/MM")}</span>;
+  return <span className={styles.empty}>—</span>;
+}
+
+// Os selos da situação do paciente (os casos que a API manda) ou "Em dia"
+function SituationBadges({ kinds }) {
+  const statuses = kinds.length > 0 ? kinds.map(getAccountStatus) : [getAccountStatus("UP_TO_DATE")];
   return (
-    <div className={styles.stack}>
-      <span>—</span>
-      <span className={styles.detail}>{account.contracts.length > 0 ? "parcelas quitadas" : "sem parcelas"}</span>
-    </div>
+    <span className={styles.badges}>
+      {statuses.map((status) => (
+        <Badge key={status.label} variant={status.badge}>
+          {status.label}
+        </Badge>
+      ))}
+    </span>
   );
 }
 
@@ -62,47 +59,33 @@ export function BillingTable({
   const columns = [
     {
       key: "patient",
-      skeleton: "lines",
       header: "Paciente",
-      cell: (account) => (
-        <div className={styles.stack}>
-          <span className={styles.name}>{account.patientName}</span>
-          <span className={styles.detail}>
-            {formatContractLabels(account.contracts)}
-            {!account.patientActive && " · paciente inativo"}
-          </span>
-        </div>
-      ),
+      cell: (account) => <span className={styles.name}>{account.patientName}</span>,
+    },
+    {
+      key: "situation",
+      header: "Situação",
+      skeleton: "badge",
+      cell: (account) => <SituationBadges kinds={account.situationKinds} />,
+    },
+    {
+      key: "receivable",
+      header: "A receber",
+      align: "right",
+      cell: (account) =>
+        Number(account.receivable) > 0 ? (
+          <span className={styles.money}>{formatCurrency(account.receivable)}</span>
+        ) : (
+          <span className={styles.empty}>—</span>
+        ),
     },
     {
       key: "balance",
-      skeleton: "lines",
-      header: "Saldo",
+      header: "Saldo de atendimentos",
       align: "right",
-      cell: (account) => (
-        <div className={[styles.stack, styles.end].join(" ")}>
-          <span className={styles[getBalanceTone(account.balance)]}>{formatBalance(account.balance)}</span>
-          <span className={styles.detail}>
-            pago {formatCurrency(account.paid)} de {formatCurrency(account.due)}
-          </span>
-        </div>
-      ),
+      cell: (account) => <span className={styles.balance}>{formatBalance(account.balance)}</span>,
     },
-    { key: "nextDue", header: "Próximo vencimento", skeleton: "lines", cell: (account) => <NextDue account={account} /> },
-    {
-      key: "status",
-      header: "Situação",
-      skeleton: "badge",
-      cell: (account) => {
-        const status = getAccountStatus(account.status);
-        return <Badge variant={status.badge}>{status.label}</Badge>;
-      },
-    },
-    {
-      key: "warnings",
-      header: "Avisos",
-      cell: (account) => <span className={styles.warnings}>{formatWarnings(account.warnings)}</span>,
-    },
+    { key: "nextDue", header: "Próximo vencimento", cell: (account) => <NextDue account={account} /> },
     {
       key: "actions",
       header: "Ações",

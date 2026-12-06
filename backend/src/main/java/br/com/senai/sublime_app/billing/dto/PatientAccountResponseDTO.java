@@ -11,6 +11,7 @@ import br.com.senai.sublime_app.billing.domain.PatientAccountSummary;
 import br.com.senai.sublime_app.billing.domain.SingleSessionAccount;
 import br.com.senai.sublime_app.contract.domain.ContractEntity;
 import br.com.senai.sublime_app.contract.enums.ContractStatus;
+import br.com.senai.sublime_app.contract.enums.PaymentMethod;
 import br.com.senai.sublime_app.contract.enums.SessionFrequency;
 
 // A conta do paciente (o Resumo): cada contrato na conta, o vigente primeiro, e o avulso
@@ -29,8 +30,11 @@ public record PatientAccountResponseDTO(
             Long contractId,
             String planName,
             int amendmentNumber,
+            LocalDate startDate,
             LocalDate endDate,
             boolean active,
+            // a forma combinada no contrato (a do pagamento é a real)
+            PaymentMethod paymentMethod,
             // vigente, vencido, encerrado ou cancelado (com o saldo desta conta)
             ContractStatus contractStatus,
             BigDecimal totalValue,
@@ -47,6 +51,10 @@ public record PatientAccountResponseDTO(
             // pago − devido: positivo = saldo credor; negativo = saldo devedor
             BigDecimal balance,
             AccountStatus status,
+            // o que falta das sessões que as parcelas não cobrem (fora do contrato e além do contratado)
+            BigDecimal openSessions,
+            // a situação do paciente nesta conta (vazia = em dia)
+            List<SituationItemResponseDTO> situation,
             // os atendimentos por duração da cadeia
             int sessionsUsed,
             InstallmentsSummaryDTO installments,
@@ -60,8 +68,10 @@ public record PatientAccountResponseDTO(
                     contract.getId(),
                     contract.getPlan().getName(),
                     contract.getAmendmentNumber(),
+                    contract.getStartDate(),
                     contract.getEndDate(),
                     contract.isActive(),
+                    contract.getPaymentMethod(),
                     account.contractStatus(),
                     contract.getTotalValue().amount(),
                     account.paid().amount(),
@@ -73,6 +83,8 @@ public record PatientAccountResponseDTO(
                     account.due().amount(),
                     account.balance(),
                     account.status(),
+                    account.openSessions().amount(),
+                    SituationItemResponseDTO.listOf(account.situation()),
                     account.sessionsUsed(),
                     InstallmentsSummaryDTO.fromAccount(account),
                     account.items().stream().map(ItemDTO::fromItem).toList(),
@@ -81,15 +93,19 @@ public record PatientAccountResponseDTO(
         }
     }
 
-    // A linha de atalho das parcelas da versão atual: pagas de total, atrasadas e a próxima
-    public record InstallmentsSummaryDTO(int paidCount, int totalCount, int overdueCount, NextDueResponseDTO next) {
+    // A linha de atalho das parcelas da versão atual: pagas de total, atrasadas e a próxima; o 1º
+    // vencimento e o valor da 1ª parcela (as outras podem diferir nos centavos do arredondamento)
+    public record InstallmentsSummaryDTO(int paidCount, int totalCount, int overdueCount, NextDueResponseDTO next,
+            LocalDate firstDueDate, BigDecimal firstValue) {
 
         static InstallmentsSummaryDTO fromAccount(ContractAccount account) {
             int paidCount = (int) account.installments().stream()
                     .filter(installment -> installment.status() == InstallmentState.Status.PAID)
                     .count();
             return new InstallmentsSummaryDTO(paidCount, account.installments().size(), account.overdueCount(),
-                    account.nextDue().map(NextDueResponseDTO::fromInstallment).orElse(null));
+                    account.nextDue().map(NextDueResponseDTO::fromInstallment).orElse(null),
+                    account.contract().getFirstDueDate(),
+                    account.installments().isEmpty() ? null : account.installments().getFirst().value().amount());
         }
     }
 
@@ -105,6 +121,8 @@ public record PatientAccountResponseDTO(
             boolean addedInCurrentVersion,
             int used,
             int contracted,
+            // o valor travado da sessão (nulo no Grupo)
+            BigDecimal sessionValue,
             BigDecimal usedValue,
             BigDecimal contractedValue,
             int extraCount,
@@ -114,16 +132,18 @@ public record PatientAccountResponseDTO(
             return new ItemDTO(item.pricingGroupId(), item.techniqueName(), item.durationMinutes(), item.frequency(),
                     item.weeklyFrequency(), item.groupItem(),
                     item.addedInCurrentVersion(), item.used(), item.contracted(),
+                    item.sessionValue() != null ? item.sessionValue().amount() : null,
                     item.usedValue() != null ? item.usedValue().amount() : null, item.contractedValue().amount(),
                     item.extraCount(), item.extraValue().amount());
         }
     }
 
     public record SingleSessionDTO(BigDecimal due, BigDecimal paid, BigDecimal balance,
-            List<PaymentSuggestionResponseDTO> paymentSuggestions) {
+            List<SituationItemResponseDTO> situation, List<PaymentSuggestionResponseDTO> paymentSuggestions) {
 
         static SingleSessionDTO fromAccount(SingleSessionAccount account) {
             return new SingleSessionDTO(account.due().amount(), account.paid().amount(), account.balance(),
+                    SituationItemResponseDTO.listOf(account.situation()),
                     account.suggestions().stream().map(PaymentSuggestionResponseDTO::fromSuggestion).toList());
         }
     }

@@ -90,15 +90,24 @@ public class PaymentEntity {
     @Column(name = "payment_method", nullable = false, length = 30)
     private PaymentMethod paymentMethod;
 
+    // A que o pagamento se refere: as parcelas ou as sessões em aberto (só com contrato). Ver
+    // "Destino do pagamento" em Payment, no domain-model
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 30)
+    private PaymentDestination destination;
+
     // Soft delete: pagamento inativo não conta na conta nem no faturamento
     @Column(nullable = false)
     private boolean active = true;
 
     // today = hoje no fuso da clínica, passado pelo service
     public PaymentEntity(PatientEntity patient, ContractEntity contract, UserEntity registeredBy, Money amount,
-            Money netAmount, int cardInstallments, LocalDate paidAt, PaymentMethod paymentMethod, LocalDate today) {
+            Money netAmount, int cardInstallments, LocalDate paidAt, PaymentMethod paymentMethod,
+            PaymentDestination destination, LocalDate today) {
         validateTerms(amount, netAmount, paymentMethod, cardInstallments, paidAt, today);
         validateContractBelongsToPatient(contract, patient);
+        validateDestination(destination, contract);
         validateRegisteredBy(registeredBy);
         this.patient = patient;
         this.contract = contract;
@@ -108,6 +117,7 @@ public class PaymentEntity {
         this.cardInstallments = cardInstallments;
         this.paidAt = paidAt;
         this.paymentMethod = paymentMethod;
+        this.destination = destination;
         this.active = true;
     }
 
@@ -131,6 +141,11 @@ public class PaymentEntity {
         return Money.of(payments.stream()
                 .map(payment -> payment.amount.amount())
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
+    }
+
+    // A soma dos brutos de um destino. Zero na lista vazia
+    public static Money sumOfAmountsTo(List<PaymentEntity> payments, PaymentDestination destination) {
+        return sumOfAmounts(payments.stream().filter(payment -> payment.destination == destination).toList());
     }
 
     // ---------------------------------------------------------------------------
@@ -187,6 +202,17 @@ public class PaymentEntity {
     private static void validateContractBelongsToPatient(ContractEntity contract, PatientEntity patient) {
         if (contract != null && !contract.getPatient().getId().equals(patient.getId())) {
             throw new BusinessRuleException("O contrato não pertence a este paciente.");
+        }
+    }
+
+    // O destino é obrigatório; as sessões em aberto só existem num contrato (o avulso não tem
+    // parcelas)
+    private static void validateDestination(PaymentDestination destination, ContractEntity contract) {
+        if (destination == null) {
+            throw new BusinessRuleException("O destino do pagamento é obrigatório.");
+        }
+        if (destination == PaymentDestination.OPEN_SESSIONS && contract == null) {
+            throw new BusinessRuleException("Só o pagamento de um contrato tem destino.");
         }
     }
 

@@ -2,8 +2,9 @@ import { apiClient } from "@/shared/http/apiClient";
 
 // A conta dos pacientes, calculada pelo backend na leitura (ver "Payment" no domain-model)
 
-// GET /api/billing/accounts — uma linha por paciente com conta, já na ordem da lista (os
-// atrasados, os devendo e os outros por nome): saldo, situação, próximo vencimento e avisos
+// GET /api/billing/accounts — uma linha por paciente com conta, já na ordem da lista (os em
+// atraso, os devendo, os em aberto e os outros por nome): o a receber, o saldo de atendimentos, os
+// casos da situação, o status e o próximo vencimento
 export async function listAccounts() {
   const { data } = await apiClient.get("/billing/accounts");
   return data;

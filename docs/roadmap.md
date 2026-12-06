@@ -26,27 +26,31 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
 - **Fase 2:** `billing`: pagamentos e saldo financeiro do paciente (visão da clínica).
   **Implementado em 2026-11-27** (o backend e as telas); falta o teste pela tela e o dashboard
   (itens 1 e 4 dos [Próximos passos](#próximos-passos)).
-- **Fase 3:** app de consulta de saldo para o paciente.
+- **Fase 3:** app de consulta de saldo para o paciente. **MVP implementado em 2026-12-05** (o
+  backend, o app em `mobile/` e os ajustes do Financeiro no web); falta publicar na homologação e
+  o teste pelo celular (item 6 dos [Próximos passos](#próximos-passos)).
 
 ## Estado atual (Fase 1)
 
-*Atualizado em 2026-11-27.*
+*Atualizado em 2026-12-05.*
 
 | Módulo | Situação |
 |---|---|
-| `patient` | implementado: incl. origem do paciente (`referringProvider`), soft delete e reativação com 409 |
-| `user` | implementado: soft delete e reativação, e-mail único (409), senha com hash BCrypt (mínimo 8), senha opcional na alteração, senha provisória com troca obrigatória no primeiro acesso (coluna `password_change_required`; [ADR 0025](adr/0025-primeiro-acesso-com-senha-provisoria.md), [ADR 0029](adr/0029-senha-provisoria-por-coluna.md)), admin padrão protegido ([ADR 0027](adr/0027-admin-padrao-protegido.md)), Configurações do próprio usuário (`/api/users/me`) |
-| `auth` | implementado no backend e no front: login com JWT, rotas protegidas (exceto login, primeiro acesso e Swagger), corte imediato do acesso ao inativar, mudar o perfil ou redefinir a senha, Swagger com "Authorize" ([ADR 0023](adr/0023-autenticacao-jwt-resource-server.md), [ADR 0024](adr/0024-sessao-frontend-localstorage.md)); **autorização por perfil** (2026-11-07): tabela de acesso no `SecurityConfig` com o `ADMIN` como padrão e o `CurrentUser` para as regras de dados ([ADR 0026](adr/0026-acesso-por-perfil-centralizado.md)) |
+| `patient` | implementado: incl. origem do paciente (`referringProvider`), soft delete e reativação com 409; **acesso ao app** (2026-12-05): o vínculo opcional com um usuário `PATIENT`, criado pelo admin (`POST /api/patients/{id}/app-access`, por enquanto pelo Swagger; [ADR 0055](adr/0055-acesso-do-paciente-ao-app.md)) |
+| `user` | implementado: soft delete e reativação, e-mail único (409), senha com hash BCrypt (mínimo 8), senha opcional na alteração, senha provisória com troca obrigatória no primeiro acesso (coluna `password_change_required`; [ADR 0025](adr/0025-primeiro-acesso-com-senha-provisoria.md), [ADR 0029](adr/0029-senha-provisoria-por-coluna.md)), admin padrão protegido ([ADR 0027](adr/0027-admin-padrao-protegido.md)), Configurações do próprio usuário (`/api/users/me`); o perfil `PATIENT` (2026-12-05), que só nasce pelo paciente (a tela de Usuários o recusa) |
+| `auth` | implementado no backend e no front: login com JWT, rotas protegidas (exceto login, primeiro acesso e Swagger), corte imediato do acesso ao inativar, mudar o perfil ou redefinir a senha, Swagger com "Authorize" ([ADR 0023](adr/0023-autenticacao-jwt-resource-server.md), [ADR 0024](adr/0024-sessao-frontend-localstorage.md)); **autorização por perfil** (2026-11-07): tabela de acesso no `SecurityConfig` com o `ADMIN` como padrão e o `CurrentUser` para as regras de dados ([ADR 0026](adr/0026-acesso-por-perfil-centralizado.md)); as leituras do paciente presas ao token (`/api/me`, 2026-12-05; [ADR 0056](adr/0056-leituras-do-paciente-presas-ao-token.md)) |
 | `provider` | implementado: dois percentuais (padrão 40/45), usuário ativo obrigatório na criação e na reativação ([ADR 0031](adr/0031-prestador-com-usuario-revisto.md)) |
 | `pricing` | implementado: grupos, técnicas (com reativação), planos (`PlanType`, `termWeeks`, de-para), preços com reajuste historizado; **tabela e histórico por grupo** (2026-11-17: `GET /api/pricing-groups/{id}/prices` e `.../prices/history`; o `validTo` entra na resposta das linhas de preço); **status da linha de preço** (2026-11-18: `PriceStatus` Vigente, Vencido ou Encerrado, resolvido pelo backend em `status`; ver "Status da linha de preço" no [`domain-model.md`](domain-model.md)) |
 | `contract` | implementado: cabeçalho + `ContractItem`, vigência calculada (`SessionFrequency`), aditivos, opções do plano do Grupo, endpoints de apoio, beneficiário de no máximo um contrato vigente e diferente do titular, `current` na resposta (vigente hoje), **valor total e parcelas** (2026-11-12; coluna `installments`, prévia `POST /api/contracts/preview`; [ADR 0032](adr/0032-valor-e-parcelas-do-contrato.md)); **aditivo completo** (2026-11-26): prévia do aditivo, parcelas escolhidas em todo aditivo, aditivo sem alteração recusado, lista só com a versão atual e o histórico em `/versions`, número do aditivo e data gravados, item por duração em contrato de mensalidade ([ADR 0037](adr/0037-parcelas-escolhidas-no-aditivo.md) a [ADR 0040](adr/0040-item-por-duracao-em-contrato-de-mensalidade.md)); aulas do Grupo pela vigência ([ADR 0041](adr/0041-aulas-do-grupo-pela-vigencia.md)); **vencimento e valor parcelado** (2026-11-27): 1º vencimento, cronograma das parcelas, valor parcelado gravado por versão, inativação com data, parcelas do aditivo sobre o que falta pagar e até os meses que faltam ([ADR 0047](adr/0047-vencimento-das-parcelas.md) a [ADR 0049](adr/0049-parcelas-do-aditivo-sobre-o-que-falta.md)); **status e crédito** (2026-11-27): o status Vigente, Vencido, Encerrado, Cancelado ou Substituída, pelo saldo da conta depois do fim, e o crédito de contratos anteriores aplicado no cadastro ([ADR 0051](adr/0051-status-pelo-saldo-e-credito-transferido.md)) |
 | `consultation` | implementado: lançamento com contratos vinculados e escolha livre, resolução de preço (casos 1 a 3), `pricingSource`, comissão pela origem, repasse `HALF_UP`, saldo pela cadeia de versões, soft delete sem `PUT`, endpoints de apoio (`launch-options` com as durações válidas, `session-balance`, `patients`, `recent-patients`, `day-summary`); prestador do login para o `PROVIDER`, que só vê e inativa os próprios lançamentos; `launchedByUserId`; **o `PROVIDER` só lança e desfaz com a data de hoje**, e o retroativo usa a liberação do admin (2026-11-13; tabela `retroactive_launch_grant`, no `provider`; [ADR 0033](adr/0033-lancamento-retroativo-com-liberacao.md)); "hoje" no fuso da clínica ([ADR 0034](adr/0034-hoje-no-fuso-da-clinica.md)); **rendimento do prestador** (2026-11-26): coluna `launched_at`, `earnings-summary` e `earnings` (só os realizados, pela data do lançamento, com as faltas cobradas à parte e o `byProvider` do admin), filtros `launchedFrom`, `launchedTo` e `status` na listagem e o `day-summary` na mesma regra ([ADR 0042](adr/0042-rendimento-do-prestador.md)); **saldo de aulas do Grupo** (2026-11-27; [ADR 0045](adr/0045-pilates-em-grupo-com-duas-contas.md)) e a projeção do consumo que o `billing` lê |
-| `billing` | **implementado** (2026-11-27): pagamentos de valor livre com bruto e líquido, cartão parcelado como um pagamento e a previsão de recebimento ([ADR 0046](adr/0046-pagamento-bruto-liquido-e-cartao-parcelado.md)); a conta do paciente pelo consumo, calculada na leitura ([ADR 0044](adr/0044-conta-do-paciente-pelo-consumo.md)): o consumido, as mensalidades do Grupo, o saldo, a situação das parcelas, os avisos e as sugestões do pagamento; a lista do Financeiro sem N+1; as abas Parcelas e Sessões; o pago no aditivo pelo `PaidAmountProvider` ([ADR 0050](adr/0050-paid-amount-provider.md)); a transferência do crédito entre contratos, as parcelas "não cobradas" depois do fim e o saldo para o status do contrato, pelo `ContractBalanceProvider` ([ADR 0051](adr/0051-status-pelo-saldo-e-credito-transferido.md)). Ver `Payment` no [`domain-model.md`](domain-model.md) |
+| `billing` | **implementado** (2026-11-27): pagamentos de valor livre com bruto e líquido, cartão parcelado como um pagamento e a previsão de recebimento ([ADR 0046](adr/0046-pagamento-bruto-liquido-e-cartao-parcelado.md)); a conta do paciente pelo consumo, calculada na leitura ([ADR 0044](adr/0044-conta-do-paciente-pelo-consumo.md)): o consumido, as mensalidades do Grupo, o saldo, a situação das parcelas, os avisos e as sugestões do pagamento; a lista do Financeiro sem N+1; as abas Parcelas e Sessões; o pago no aditivo pelo `PaidAmountProvider` ([ADR 0050](adr/0050-paid-amount-provider.md)); a transferência do crédito entre contratos, as parcelas "não cobradas" depois do fim e o saldo para o status do contrato, pelo `ContractBalanceProvider` ([ADR 0051](adr/0051-status-pelo-saldo-e-credito-transferido.md)); **com o app** (2026-12-05): o destino do pagamento (as parcelas ou as sessões em aberto; [ADR 0057](adr/0057-destino-do-pagamento.md)), a situação do paciente (em atraso, em aberto, devendo, com crédito), com o status, o a receber e a lista do Financeiro por ela ([ADR 0058](adr/0058-situacao-do-paciente.md)), e as leituras do app (`/api/me`). Ver `Payment` no [`domain-model.md`](domain-model.md) |
 | **frontend** | **em andamento**: ver a seção [Frontend](#frontend) |
+| **app do paciente** (`mobile/`) | **MVP implementado** (2026-12-05): Expo + React Native, rodando pelo Expo Go ([ADR 0054](adr/0054-app-do-paciente-com-expo.md)); o login e o primeiro acesso, o Início, as Sessões (com os filtros), o Financeiro (as parcelas, a situação e os pagamentos) e os Contratos (a lista e o detalhe). Conferido por lint, `expo-doctor` e o export do Android; **não testado pelo celular** (item 6 dos [Próximos passos](#próximos-passos)). Ver "App do paciente" no [`architecture.md`](architecture.md) |
 
 - **Monorepo** desde 2026-10-29 ([ADR 0022](adr/0022-monorepo.md)): o backend em
   `backend/` e o frontend, importado com o histórico, em `frontend/`.
-- **Schema versionado pelo Flyway** (V1 a V4, com o seed do catálogo na V4; ver
+- **Schema versionado pelo Flyway** (V1 a V6: o seed do catálogo na V4, o acesso do paciente ao
+  app na V5 e o destino do pagamento na V6; ver
   [`development.md`](development.md)), com `ddl-auto=validate`. **Versão estável desde
   2026-11-27** ([ADR 0052](adr/0052-versao-estavel-do-banco.md)): a V1 revisada (o tamanho das
   colunas do paciente e os `CHECK` das regras das entidades) e congelada; daqui em diante,
@@ -83,6 +87,12 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
   o `ApiScenario`), os endpoints do contrato, do pagamento, da conta, da lista do Financeiro e do
   crédito, com o JSON, as mensagens e a autorização; o número de consultas das listagens. As
   telas, conferidas por build e lint; **o teste pela tela ainda não foi feito** (item 1 dos
+  [Próximos passos](#próximos-passos)).
+- **App do paciente testado no backend** (2026-12-05): a suíte com 296 testes. Unidade do acesso
+  (`PatientEntityAppAccessTest`), da situação (`PatientSituationTest`), da conta e da lista pela
+  situação; pela API, o acesso (`PatientAppAccessApiIntegrationTest`), as leituras do app
+  (`MyAccountApiIntegrationTest`), o destino no pagamento e a lista do Financeiro; o número de
+  consultas das leituras do app. **O teste pelo celular ainda não foi feito** (item 6 dos
   [Próximos passos](#próximos-passos)).
 
 ## Próximos passos
@@ -175,6 +185,17 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
    - **Depois do MVP** (decidido em 2026-11-27): a impressão do contrato para assinatura, a
      impressão da planilha de faturamento do prestador e o cadastro do catálogo (item 1.2). Ver
      "Não modelado ainda".
+6. **App do paciente: a apresentação do TCC** (segunda, 2026-12-07). O MVP está pronto (ver "Estado
+   atual"); falta, nesta ordem:
+   1. **o "Criar acesso" no web** (numa branch própria, a partir da `dev`, com os últimos ajustes do
+      web): o admin cria o acesso do paciente ao app pela tela; hoje, só pelo Swagger
+      (`POST /api/patients/{id}/app-access`, ver "Dados de teste" no
+      [`development.md`](development.md));
+   2. **publicar na homologação** (a V5 e a V6 sobem pelo Flyway), recriar a massa com as datas
+      ajustadas e criar o acesso do paciente da demo (o Rafael);
+   3. **o teste pelo celular** (Expo Go contra a homologação): o primeiro acesso; fechar e abrir o
+      app (continua logado; com o token vencido, volta ao login); uma sessão lançada e um
+      pagamento registrado no web aparecendo no app, com a situação atualizada.
 
 ## Pendências técnicas
 
@@ -196,6 +217,11 @@ feature em andamento fica na spec dela, em [`specs/`](specs/).
   opções do lançamento, no `findLaunchOptions`), contra o "nenhum outro módulo deve conhecer a
   fiação interna" do [`architecture.md`](architecture.md#mapa-de-módulos-fase-1). Levar as
   buscas para o `PricingService` antes do reajuste agendado, que muda o que é "vigente".
+
+- **O `contractListDoesNotGrow` depende da ordem dos testes** (notado em 2026-12-05, já na
+  `dev`): sozinho, ele falha (4 consultas antes, 5 depois), porque o "antes" não tem contrato com
+  aditivo e o "depois" tem (a consulta das versões só entra com aditivo); na suíte inteira, passa.
+  Correção: criar um contrato com aditivo também antes da primeira contagem.
 
 Frontend: ver a seção [Frontend](#frontend).
 
@@ -244,6 +270,29 @@ Frontend: ver a seção [Frontend](#frontend).
   Exige gerar e publicar a imagem `web` de novo; definir antes onde o log fica e por quanto tempo
   (para não encher o disco da VPS).
 
+- **Do app do paciente** (2026-12-05):
+  - **a biometria com refresh token** (decidido em 2026-12-04; adiado para depois da apresentação
+    em 2026-12-05): no login pelo app, o backend entrega também um refresh token de 30 dias,
+    registrado no banco (com hash) e trocado a cada renovação; o app o guarda no cofre do celular,
+    aberto pela digital ou pelo rosto, e o troca por um token novo de 8h. A biometria nunca sai do
+    celular (o sistema do aparelho confere; o backend não recebe nem guarda dado biométrico). O
+    backend é genérico (o registro diz de qual aparelho é o token), mas só o app usa. Até lá, com o
+    token vencido, o paciente entra de novo com o e-mail e a senha;
+  - **o refresh token no web** é outra decisão: a equipe usa computadores da clínica, e a sessão de
+    um expediente (8h) é o comportamento certo lá. Se um dia o web quiser a sessão renovável, o
+    refresh token vai num cookie `httpOnly` (não no `localStorage`, que um script injetado leria),
+    substituindo em parte o [ADR 0024](adr/0024-sessao-frontend-localstorage.md);
+  - "esqueci a senha" e a troca de senha pelo app;
+  - as notificações (o lembrete da parcela e da sessão);
+  - **a publicação nas lojas** (o EAS Build; no MVP, o Expo Go), com o termo de uso e o
+    consentimento da LGPD antes (o app mostra dados de saúde: as técnicas e as datas);
+  - *Em aberto:* **ao inativar o paciente, inativar o usuário dele também.** Hoje nada liga os
+    dois: o paciente inativado continua entrando no app;
+  - *Em aberto:* **trocar o e-mail do paciente que já tem acesso:** o login (o e-mail do usuário)
+    não muda junto. Trocar os dois juntos, ou recusar a troca enquanto houver acesso;
+  - *A decidir:* tirar os avisos (`warnings`) da resposta da lista do Financeiro, que não os mostra
+    mais (a conta do paciente continua com eles).
+
 ## Não modelado ainda
 
 - **Estorno do crédito** (no `billing`): a clínica devolver ao paciente o saldo credor de um
@@ -278,13 +327,9 @@ Frontend: ver a seção [Frontend](#frontend).
   [`domain-model.md`](domain-model.md)).
 - **Impressão da planilha de faturamento do prestador** (depois do MVP): os atendimentos e o
   repasse do período, para a clínica pagar e o prestador conferir.
-- **App do paciente** (Fase 3; decidido em 2026-11-27): **mobile, em React Native com Expo**, só
-  de **consulta** (só `GET`): os atendimentos e os pagamentos do próprio paciente, atualizados
-  conforme o prestador lança e o admin registra. Uma camada de leitura sobre o `consultation` e o
-  `billing` (a conta do paciente já existe), sem entidades novas. *Em aberto, para a spec:* o
-  login do paciente (um perfil novo, e o primeiro acesso), os endpoints presos ao token (o
-  paciente só lê o que é dele), as respostas sem o repasse do prestador, o beneficiário menor de
-  idade (quem vê a conta), a LGPD (os dados de saúde) e a publicação nas lojas.
+- **O login próprio do beneficiário** (do app do paciente, 2026-12-05): no MVP, só o titular
+  entra, e as sessões do beneficiário aparecem na conta dele. Decidir com a clínica quem vê o quê
+  (o beneficiário menor de idade, a LGPD) antes da spec.
 - **Agendamento** (sem fase definida): hoje a clínica usa outro software para a
   agenda, onde ficam também as desmarcações sem cobrança e a taxa de desmarcação.
   Se um dia for integrado ao sistema, os cancelamentos sem cobrança voltam a ter
@@ -308,9 +353,9 @@ chamadas batem com a API real ainda não foram conferidos.**
 | `pricing` | **Tabela de Preços** (`/pricing`, só `ADMIN`; 2026-11-17), no verde da sidebar: grupo escolhido no `RichSelect`, uma linha por versão do plano e uma duração (ou frequência) por coluna, a partir do histórico do grupo (`GET /api/pricing-groups/{id}/prices/history`); coluna **Status** com "Vigente", "Vencido" (linha aberta há mais de 12 meses sem reajuste, resolvido pelo backend em `status`) ou "Encerrado" (linha encerrada por reajuste; as encerradas no mesmo dia formam uma linha; o período fica no detalhe); filtro Todos / Vigentes / Vencidos / Encerrados (abre em Vigentes); tabela no `DataTable` das listagens, com o carregamento em skeleton (`DataTable`); detalhe pelo olho e **alteração dos valores** das versões abertas (vigente ou vencida; um `POST` por valor alterado); "Novo Preço / Reajustar" para qualquer combinação (ex: plano ou duração nova). Conferida por build e lint; **não testada pela tela** |
 | `consultation` | tela de Lançamento (`/consultations`, os dois perfis; 2026-11-13), ligada à API: **barra fixa usada toda pelo teclado** (`Combobox`: paciente, técnica, contrato só com dois, duração com as válidas do backend, status; o Enter pula de campo, e do status leva ao Lançar), **um atendimento por vez**, com aviso de sucesso; pacientes recentes como **sugestão** (técnica e duração em azul); só o aviso de saldo (≤ 2 ou esgotado); data **Hoje** ou **Retroativo** (com liberação do admin); lista de hoje com rolagem própria e "Desfazer" com confirmação; repasse do dia do backend; o `ADMIN` escolhe o prestador. **Testada pela API e pela tela** (2026-11-13) |
 | `contract` | tela de Contratos (`/contracts`; 2026-11-13), ligada à API, no modelo real (um item por grupo de preço): listagem com o status do contrato (o da API; abaixo, em "Status e crédito"), detalhe com o valor total e as parcelas, cancelar, e cadastro em **modal grande com rodapé fixo** (plano no `RichSelect` com o alternador Individual \| Familiar, itens em linhas, prévia `POST /api/contracts/preview` com o fim, os valores e as parcelas); erros por campo da API. **Aditivo** (2026-11-26): "Editar" no detalhe, formulário com o antes → depois do fim, do total e das parcelas (prévia do aditivo), saldo de sessões e "Novo" nos itens, revisão com as alterações antes de salvar; a lista com um contrato por linha (coluna "Versão") e o detalhe com abas e o histórico das versões numa linha do tempo, com as mudanças marcadas. **Testado pela API e pela tela** (2026-11-25). Primeiro módulo com `display/`, `utils/` e `hooks/` (ver "Dentro de cada módulo" no [`architecture.md`](architecture.md)). **Testada pela API e pela tela** (2026-11-12 e 2026-11-13). **Vencimento** (2026-11-27): o 1º vencimento no cadastro e no aditivo (o sugerido na dica), as parcelas com as datas no rodapé, o já pago e as novas parcelas no aditivo, o cronograma e o "Ver conta" no detalhe, o saldo de aulas do Grupo no aditivo; conferido por build e lint, **não testado pela tela**. **Status e crédito** (2026-11-27): o status da API na lista e no detalhe (Vigente, Vencido, Encerrado, Cancelado), os filtros por status, o "Cancelar contrato" no lugar do inativar e a caixa do crédito no cadastro; conferido por build e lint, **não testado pela tela** |
-| `billing` | **Financeiro** (`/billing`, só `ADMIN`; 2026-11-27): a lista das contas (situação, saldo, próximo vencimento e avisos, filtros com a contagem), a conta do paciente num modal com quatro abas (Resumo, Parcelas, Sessões, Pagamentos; o paciente aberto na URL, `?patientId=`), o registrar pagamento com a prévia da taxa e da previsão, e o inativar pagamento; o status do contrato nas contas, a parcela "Não cobrada", os contratos encerrados recolhidos e o "Crédito aplicado" nos Pagamentos. Conferido por build e lint; **não testado pela tela** (item 1 dos [Próximos passos](#próximos-passos) do projeto) |
+| `billing` | **Financeiro** (`/billing`, só `ADMIN`; 2026-11-27): a lista das contas (situação, saldo, próximo vencimento e avisos, filtros com a contagem), a conta do paciente num modal com quatro abas (Resumo, Parcelas, Sessões, Pagamentos; o paciente aberto na URL, `?patientId=`), o registrar pagamento com a prévia da taxa e da previsão, e o inativar pagamento; o status do contrato nas contas, a parcela "Não cobrada", os contratos encerrados recolhidos e o "Crédito aplicado" nos Pagamentos. Conferido por build e lint; **não testado pela tela** (item 1 dos [Próximos passos](#próximos-passos) do projeto). **Com o app** (2026-12-05): o destino no registrar pagamento (a opção escolhida o define; só o "Outro valor" pergunta) e a etiqueta "Sessões em aberto" nos Pagamentos; a faixa "Situação" no Resumo, com o "Saldo de atendimentos" ao lado do consumido; a lista enxuta pela situação (Paciente, Situação, A receber, Saldo de atendimentos e Próximo vencimento, sem os avisos) e os filtros pelos casos; o tour com a mesma regra. Conferido por build e lint; o roteiro do teste pela tela atualizado ([`testes/financeiro.md`](testes/financeiro.md)) |
 | `provider` | tela de Prestadores (`/providers`, só `ADMIN`; 2026-11-11): listagem, detalhes (com o status do usuário vinculado) e cadastro/edição em **modal**. O cadastro **vincula um usuário existente** (ativo e sem prestador); percentual vazio usa o padrão do backend; erros por campo da API. No detalhe, a **liberação de lançamento retroativo** (2026-11-13, testada pela tela). Ligada à API; os casos de teste do cadastro ainda não foram rodados |
-| `user` | tela de Configurações (`/settings`, os dois perfis): troca do e-mail e da senha com a senha atual; camada `api/` (usuários e `/me`). **Tela de Usuários** (`/users`, só `ADMIN`; 2026-11-10): listagem com busca e filtros, cadastro e alteração com senha provisória, inativar e reativar, admin padrão protegido. Ligada à API e **testada pela tela** (2026-11-11) |
+| `user` | tela de Configurações (`/settings`, os dois perfis): troca do e-mail e da senha com a senha atual; camada `api/` (usuários e `/me`). **Tela de Usuários** (`/users`, só `ADMIN`; 2026-11-10): listagem com busca e filtros, cadastro e alteração com senha provisória, inativar e reativar, admin padrão protegido. Ligada à API e **testada pela tela** (2026-11-11). Em 2026-12-05, o perfil "Paciente" nos rótulos, o formulário de Usuários só com os da equipe e o login recusando o paciente (o acesso é pelo app) |
 | `app/`, `shared/` | **casca do app** (2026-11-17): menu lateral próprio que empurra o conteúdo, painel claro do conteúdo com animação de entrada, largura única das telas e fonte da marca (ver "Estilo" no [`architecture.md`](architecture.md)); **testada pela tela** (2026-11-17). Em 2026-11-26, o menu claro, que abre e recolhe pelo clique (botão na borda e logo), com o nome do item num balão no recolhido. **Tabela única das listagens** (`DataTable`, 2026-11-26): cabeçalho fixo e rolagem dentro da tabela, clique na linha e a linha aberta marcada, nas cinco listagens e no Lançamento. Router com rotas `lazy`, `apiClient`, utilitários (`money`, `date`, `masks`, `alert`, `viacep`) e componentes de `shared/components/`. Em 2026-11-27, com o billing: as abas `Tabs` (o detalhe do contrato passou a usar), a contagem no `FilterPills`, a dica no `FormField`, o `getRowClassName` no `DataTable`, as variantes `neutral` e `outline` no `Badge` (e o texto sem `capitalize`) |
 
 - **Carregamento em skeleton** (2026-12-04, branch `feature/implementando-skeleton`): em todas as
@@ -425,12 +470,6 @@ Checklist da Fase 1 no front (herdado do guia original):
 
 ### Melhorias (sem prioridade)
 
-- **O saldo e o atraso lado a lado na lista do Financeiro** (notado no teste pela tela,
-  2026-11-27). Na linha de um paciente, o saldo (pelo consumo: −R$ 201,00) e o atraso (pelas
-  parcelas: "R$ 368,00 em atraso") medem coisas diferentes e estão certos, mas confundem quem não
-  conhece a regra: o atraso pode ser maior que a dívida (pagando a parcela, o paciente fica com
-  crédito). Explicar as duas medidas na tela, com um rótulo ou uma dica; com as prévias antes do
-  código, junto dos outros achados do teste do Financeiro.
 - **Outros gráficos no dashboard, se a clínica pedir depois de usar a tela** (2026-11-26): o
   rendimento por dia (barras), os atendimentos por status (as faltas separadas das desmarcações
   fora do prazo) e por técnica (o `techniqueId` existe para esse tipo de relatório). Cada um

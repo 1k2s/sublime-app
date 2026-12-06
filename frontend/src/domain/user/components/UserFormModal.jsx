@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getRole, ROLES } from "@/domain/auth/roles";
+import { getRole, STAFF_ROLES } from "@/domain/auth/roles";
 import { Button } from "@/shared/components/Button";
 import { FormField } from "@/shared/components/FormField";
 import { Input } from "@/shared/components/Input";
@@ -69,7 +69,7 @@ export function UserFormModal({ user = null, isSubmitting = false, onSubmit, onC
           ) : (
             <Select id="role" invalid={Boolean(errors.role)} {...register("role")}>
               <option value="">Selecione</option>
-              {Object.values(ROLES).map((role) => (
+              {STAFF_ROLES.map((role) => (
                 <option key={role.value} value={role.value}>
                   {role.label}
                 </option>

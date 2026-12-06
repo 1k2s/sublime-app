@@ -8,6 +8,13 @@
   overflow: auto;
 }
 
+/* O avulso: as células e a faixa da situação embaixo, como no cartão do contrato */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Os contratos encerrados, recolhidos no fim */
 .closed {
   display: flex;

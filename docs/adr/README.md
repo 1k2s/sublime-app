@@ -89,7 +89,7 @@ discussões que estavam no `domain-model.md` e no `architecture.md`.
 | [0041](0041-aulas-do-grupo-pela-vigencia.md) | Aulas do Pilates em Grupo pela vigência do contrato | aceito |
 | [0042](0042-rendimento-do-prestador.md) | Rendimento do prestador: só os realizados, pela data do lançamento | aceito |
 | [0043](0043-graficos-com-echarts.md) | Gráficos do frontend com o ECharts, import modular e invólucro próprio | aceito |
-| [0044](0044-conta-do-paciente-pelo-consumo.md) | A conta do paciente pelo consumo, com as parcelas como referência | aceito |
+| [0044](0044-conta-do-paciente-pelo-consumo.md) | A conta do paciente pelo consumo, com as parcelas como referência | aceito (em parte substituído por 0058) |
 | [0045](0045-pilates-em-grupo-com-duas-contas.md) | Pilates em Grupo com duas contas: o dinheiro e as aulas | aceito |
 | [0046](0046-pagamento-bruto-liquido-e-cartao-parcelado.md) | O pagamento: bruto e líquido, e o cartão parcelado como um pagamento só | aceito |
 | [0047](0047-vencimento-das-parcelas.md) | O vencimento das parcelas e a data da inativação | aceito |
@@ -99,3 +99,8 @@ discussões que estavam no `domain-model.md` e no `architecture.md`.
 | [0051](0051-status-pelo-saldo-e-credito-transferido.md) | O status do contrato terminado pelo saldo, e o crédito transferido ao contrato novo | aceito |
 | [0052](0052-versao-estavel-do-banco.md) | A versão estável do banco: as migrations congeladas e o MySQL 8.4 LTS | aceito |
 | [0053](0053-homologacao-com-caddy-e-imagens-no-ghcr.md) | A homologação: o Caddy como porteiro, o front dentro dele e as imagens no GHCR | aceito |
+| [0054](0054-app-do-paciente-com-expo.md) | O app do paciente em React Native com Expo, no monorepo | aceito |
+| [0055](0055-acesso-do-paciente-ao-app.md) | O acesso do paciente ao app: o titular, pelo e-mail do cadastro, criado pelo admin | aceito |
+| [0056](0056-leituras-do-paciente-presas-ao-token.md) | As leituras do paciente presas ao token (`/api/me`), no módulo dono da conta | aceito |
+| [0057](0057-destino-do-pagamento.md) | O destino do pagamento: as parcelas do contrato ou as sessões em aberto | aceito |
+| [0058](0058-situacao-do-paciente.md) | A situação do paciente: o que vence e o que está em aberto, no app e no web | aceito |

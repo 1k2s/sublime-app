@@ -2,6 +2,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Wallet } from "lucide-react";
 import { Button } from "@/shared/components/Button";
+import { FilterPills } from "@/shared/components/FilterPills";
 import { FormField } from "@/shared/components/FormField";
 import { Input } from "@/shared/components/Input";
 import { Modal } from "@/shared/components/Modal";
@@ -9,7 +10,7 @@ import { Select } from "@/shared/components/Select";
 import { applyApiFieldErrors } from "@/shared/http/apiFieldErrors";
 import { formatCurrency, formatPercentage } from "@/shared/utils/money";
 import { PAYMENT_METHOD_OPTIONS } from "@/domain/contract/display/paymentMethods";
-import { getSuggestionLabel, OTHER_AMOUNT } from "../display/paymentSuggestions";
+import { DESTINATION_OPTIONS, getSuggestionLabel, OTHER_AMOUNT } from "../display/paymentSuggestions";
 import { formatReceivables } from "../display/receivables";
 import { toPaymentFormValues, usePaymentDraft } from "../hooks/usePaymentDraft";
 import { paymentSchema } from "../schemas/paymentSchema";
@@ -38,7 +39,8 @@ function Summary({ preview }) {
 
 // Registrar um pagamento (só pelo Financeiro): o contrato (os da conta ou "Sem contrato
 // (avulso)"), o que está sendo pago (as sugestões da API ou "Outro valor": cada opção preenche o
-// valor, editável), a forma, o "parcelado em" (só no crédito), o bruto e o líquido (preenchido com
+// valor, editável, e o destino; no "Outro valor" de um contrato com sessões em aberto, quem registra
+// escolhe o destino), a forma, o "parcelado em" (só no crédito), o bruto e o líquido (preenchido com
 // o bruto), a data e a conferência (a taxa e a previsão, da prévia). onSubmit(request, {
 // applyApiErrors }): a page grava; a regra é da API (ver "Payment" no domain-model)
 export function RegisterPaymentModal({ patientId, patientName, account, isSubmitting = false, onSubmit, onCancel }) {
@@ -52,7 +54,10 @@ export function RegisterPaymentModal({ patientId, patientName, account, isSubmit
     formState: { errors },
   } = useForm({ resolver: zodResolver(paymentSchema), defaultValues: toPaymentFormValues(account) });
   const draft = usePaymentDraft({ control, setValue, getFieldState, account, patientId });
-  const [selectedSuggestion, selectedContractId] = useWatch({ control, name: ["suggestion", "contractId"] });
+  const [selectedSuggestion, selectedContractId, selectedDestination] = useWatch({
+    control,
+    name: ["suggestion", "contractId", "destination"],
+  });
 
   function submit(values) {
     onSubmit?.(draft.buildRequest(values), { applyApiErrors: (error) => applyApiFieldErrors(error, setError) });
@@ -107,12 +112,24 @@ export function RegisterPaymentModal({ patientId, patientName, account, isSubmit
                   checked={selectedSuggestion === suggestion.type}
                   onChange={() => draft.selectSuggestion(suggestion.type)}
                 />
-                {suggestion.type === OTHER_AMOUNT ? "Outro valor" : getSuggestionLabel(suggestion)}
+                <span className={styles.choiceText}>
+                  {suggestion.type === OTHER_AMOUNT ? "Outro valor" : getSuggestionLabel(suggestion)}
+                  {suggestion.type === "OPEN_SESSIONS" && draft.openSessionsDetail && (
+                    <span className={styles.choiceDetail}>{draft.openSessionsDetail}</span>
+                  )}
+                </span>
               </span>
               <span className={styles.choiceValue}>{suggestion.amount != null && formatCurrency(suggestion.amount)}</span>
             </label>
           ))}
         </fieldset>
+
+        {draft.showsDestination && (
+          <div className={styles.destination}>
+            <span className={styles.destinationLabel}>Esse valor vai para</span>
+            <FilterPills options={DESTINATION_OPTIONS} value={selectedDestination} onChange={draft.selectDestination} />
+          </div>
+        )}
 
         <div className={styles.row}>
           <FormField label="Forma de pagamento" htmlFor="payment-method" error={errors.paymentMethod?.message}>

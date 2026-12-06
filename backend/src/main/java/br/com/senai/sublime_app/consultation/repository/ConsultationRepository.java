@@ -86,6 +86,11 @@ public interface ConsultationRepository extends JpaRepository<ConsultationEntity
             "sessionDurationPrice.pricingGroup", "sessionFrequencyPrice.pricingGroup" })
     List<ConsultationEntity> findByContractIdInAndActiveTrueOrderByOccurredAtAscIdAsc(List<Long> contractIds);
 
+    // Os avulsos ativos de um paciente (as sessões sem contrato, no app do paciente), com as relações
+    // que a resposta mostra (N+1)
+    @EntityGraph(attributePaths = { "patient", "provider", "technique" })
+    List<ConsultationEntity> findByPatientIdAndContractIsNullAndActiveTrueOrderByOccurredAtAscIdAsc(Long patientId);
+
     // Listagem com filtros opcionais (nulo = sem filtro), ativos e inativos, do mais
     // recente para o mais antigo. Dois períodos: from/to pela data do atendimento e
     // launchedFrom/launchedTo pela do lançamento ([início, fim), o fim exclusivo). As

@@ -42,16 +42,20 @@ public final class SingleSessionAccount {
     public List<PaymentSuggestion> suggestions() {
         List<PaymentSuggestion> list = PaymentSuggestion.newList();
         if (balance.signum() < 0) {
-            PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.SINGLE_SESSION_DUE, Money.of(balance.negate()));
+            PaymentSuggestion.addIfUseful(list, PaymentSuggestion.Type.SINGLE_SESSION_DUE, Money.of(balance.negate()),
+                    null);
         }
         return List.copyOf(list);
     }
 
+    // Em aberto (saldo devedor) ou com crédito, para o app
+    public PatientSituation situation() {
+        return PatientSituation.ofSingleSession(balance);
+    }
+
+    // O caso da situação: em aberto, com crédito ou em dia
     public AccountStatus status() {
-        if (balance.signum() < 0) {
-            return AccountStatus.OWING;
-        }
-        return balance.signum() > 0 ? AccountStatus.CREDIT : AccountStatus.UP_TO_DATE;
+        return situation().status();
     }
 
     public Money due() {

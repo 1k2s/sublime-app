@@ -1,6 +1,7 @@
 package br.com.senai.sublime_app.patient.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,9 @@ public interface PatientRepository extends JpaRepository<PatientEntity, Long> {
     // Mesma checagem na atualização, ignorando o próprio paciente (senão editar
     // sem trocar o CPF seria rejeitado).
     boolean existsByCpfAndIdNot(String cpf, Long id);
+
+    // O paciente do usuário logado no app (o vínculo é único)
+    Optional<PatientEntity> findByUserId(Long userId);
 
     // Pacientes que podem ser atendidos (tela de lançamento), por nome
     List<PatientEntity> findByActiveTrueOrderByNameAsc();

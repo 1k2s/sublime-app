@@ -2,10 +2,11 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ListMessage } from "@/shared/components/ListMessage";
 import { formatCurrency } from "@/shared/utils/money";
-import { formatBalance, getBalanceNote, getBalanceTone } from "../display/accountStatus";
+import { BALANCE_CELL_NOTE, formatBalance } from "../display/accountStatus";
 import { isClosedContract } from "../utils/closedContracts";
 import { AccountCells } from "./AccountCells";
 import { ContractAccountCard } from "./ContractAccountCard";
+import { SituationPanel } from "./SituationPanel";
 import styles from "./AccountSummaryTab.module.css";
 
 const MESSAGES = {
@@ -47,20 +48,18 @@ export function AccountSummaryTab({ account, isLoading = false, isError = false,
       {openContracts.map(renderCard)}
 
       {single && (
-        <AccountCells
-          title="Avulso"
-          subtitle="atendimentos e pagamentos sem contrato"
-          cells={[
-            { label: "Consumido", value: formatCurrency(single.due), note: "sem contrato" },
-            { label: "Pago", value: formatCurrency(single.paid), note: "sem contrato" },
-            {
-              label: "Saldo",
-              value: formatBalance(single.balance),
-              note: getBalanceNote(single.balance),
-              tone: getBalanceTone(single.balance),
-            },
-          ]}
-        />
+        <div className={styles.card}>
+          <AccountCells
+            title="Avulso"
+            subtitle="atendimentos e pagamentos sem contrato"
+            cells={[
+              { label: "Consumido", value: formatCurrency(single.due), note: "sem contrato" },
+              { label: "Pago", value: formatCurrency(single.paid), note: "sem contrato" },
+              { label: "Saldo de atendimentos", value: formatBalance(single.balance), note: BALANCE_CELL_NOTE },
+            ]}
+          />
+          <SituationPanel situation={single.situation} />
+        </div>
       )}
 
       {closedContracts.length > 0 && (

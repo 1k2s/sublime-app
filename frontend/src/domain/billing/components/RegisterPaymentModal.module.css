@@ -55,6 +55,32 @@
   background: var(--color-suggestion-bg);
 }
 
+/* O texto da opção e, nas sessões em aberto, de onde elas vêm ("fora do contrato"), no âmbar do
+   aviso */
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.choiceDetail {
+  color: var(--color-warning-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* O "Esse valor vai para" do "Outro valor" (o destino do pagamento) */
+.destination {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.destinationLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .choiceValue {
   color: var(--color-title);
   font-weight: 600;

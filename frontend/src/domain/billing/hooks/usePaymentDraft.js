@@ -3,17 +3,22 @@ import { toApiDecimal, toMoneyInputValue } from "@/shared/utils/money";
 import { toDateInputValue } from "@/shared/utils/date";
 import { usePaymentPreview } from "../api/usePayments";
 import { formatContractLabelWithStatus } from "../display/accountLabels";
-import { OTHER_AMOUNT } from "../display/paymentSuggestions";
+import { getOpenSessionsDetail, OTHER_AMOUNT } from "../display/paymentSuggestions";
 import { isClosedContract } from "../utils/closedContracts";
 
 const MONEY_PATTERN = /^\d+([.,]\d{1,2})?$/;
 const AVULSO = "";
+const INSTALLMENTS = "INSTALLMENTS";
+
+function contractOf(account, contractId) {
+  return account?.contracts.find((contract) => String(contract.contractId) === contractId);
+}
 
 // As sugestões do "o que está sendo pago" da conta escolhida: as do contrato ou as do avulso (a API
 // manda só as que valem)
 function suggestionsOf(account, contractId) {
   if (contractId === AVULSO) return account?.singleSession?.paymentSuggestions ?? [];
-  return account?.contracts.find((contract) => String(contract.contractId) === contractId)?.paymentSuggestions ?? [];
+  return contractOf(account, contractId)?.paymentSuggestions ?? [];
 }
 
 // Os contratos que podem receber um pagamento: os da conta, menos os encerrados (com o saldo zerado,
@@ -23,7 +28,7 @@ function payableContractsOf(account) {
 }
 
 // Os valores iniciais: o primeiro contrato que pode receber (o vigente) ou, sem ele, o avulso; a
-// primeira sugestão, com o valor no bruto e no líquido; Pix e hoje
+// primeira sugestão, com o valor no bruto e no líquido e o destino dela; Pix e hoje
 export function toPaymentFormValues(account) {
   const [firstContract] = payableContractsOf(account);
   const contractId = firstContract ? String(firstContract.contractId) : AVULSO;
@@ -32,6 +37,7 @@ export function toPaymentFormValues(account) {
   return {
     contractId,
     suggestion: first?.type ?? OTHER_AMOUNT,
+    destination: first?.destination ?? INSTALLMENTS,
     paymentMethod: "PIX",
     cardInstallments: "1",
     amount,
@@ -55,18 +61,29 @@ export function usePaymentDraft({ control, setValue, getFieldState, account, pat
     { value: AVULSO, label: "Sem contrato (avulso)" },
   ];
   const suggestions = suggestionsOf(account, values.contractId ?? AVULSO);
+  // O "Esse valor vai para" do "Outro valor": só num contrato com sessões em aberto (sem elas, o
+  // pagamento vai para as parcelas)
+  const selectedContract = contractOf(account, values.contractId ?? AVULSO);
+  const hasOpenSessions = Number(selectedContract?.openSessions ?? 0) > 0;
+  const showsDestination = hasOpenSessions && values.suggestion === OTHER_AMOUNT;
+  const openSessionsDetail = getOpenSessionsDetail(selectedContract);
 
   function fillAmount(amount) {
     setValue("amount", amount, { shouldValidate: Boolean(amount) });
     if (!getFieldState("netAmount").isDirty) setValue("netAmount", amount, { shouldValidate: Boolean(amount) });
   }
 
-  // Escolher uma sugestão preenche o valor (editável: o pagamento é de valor livre); "Outro valor"
-  // limpa o campo para digitar
+  // Escolher uma sugestão preenche o valor (editável: o pagamento é de valor livre) e o destino
+  // dela (da API); "Outro valor" limpa o campo para digitar e começa nas parcelas
   function selectSuggestion(type, contractId = values.contractId) {
     setValue("suggestion", type);
     const suggestion = suggestionsOf(account, contractId).find((option) => option.type === type);
+    setValue("destination", suggestion?.destination ?? INSTALLMENTS);
     fillAmount(suggestion ? toMoneyInputValue(suggestion.amount) : "");
+  }
+
+  function selectDestination(destination) {
+    setValue("destination", destination);
   }
 
   // Trocar o contrato escolhe a primeira sugestão dele
@@ -75,7 +92,8 @@ export function usePaymentDraft({ control, setValue, getFieldState, account, pat
     selectSuggestion(suggestionsOf(account, contractId)[0]?.type ?? OTHER_AMOUNT, contractId);
   }
 
-  // O bruto digitado: o líquido acompanha enquanto não foi editado, e a opção vira "Outro valor"
+  // O bruto digitado: o líquido acompanha enquanto não foi editado, e a opção vira "Outro valor" (o
+  // destino continua o da opção de antes, e a escolha aparece para conferir)
   function changeAmount(amount) {
     setValue("suggestion", OTHER_AMOUNT);
     if (!getFieldState("netAmount").isDirty) setValue("netAmount", amount);
@@ -112,12 +130,16 @@ export function usePaymentDraft({ control, setValue, getFieldState, account, pat
       cardInstallments: credit ? Number(formValues.cardInstallments) : null,
       paidAt: formValues.paidAt,
       paymentMethod: formValues.paymentMethod,
+      // o avulso não tem destino
+      destination: formValues.contractId === AVULSO ? null : formValues.destination,
     };
   }
 
   return {
     contractOptions,
     suggestions,
+    showsDestination,
+    openSessionsDetail,
     exceedsOpen,
     isCredit,
     preview: {
@@ -129,6 +151,7 @@ export function usePaymentDraft({ control, setValue, getFieldState, account, pat
     },
     selectContract,
     selectSuggestion,
+    selectDestination,
     changeAmount,
     buildRequest,
   };

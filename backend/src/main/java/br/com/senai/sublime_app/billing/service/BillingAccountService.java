@@ -19,6 +19,7 @@ import br.com.senai.sublime_app.billing.domain.ContractAccount;
 import br.com.senai.sublime_app.billing.domain.ContractInstallmentHistory;
 import br.com.senai.sublime_app.billing.domain.ContractSessions;
 import br.com.senai.sublime_app.billing.domain.PatientAccountSummary;
+import br.com.senai.sublime_app.billing.domain.PaymentDestination;
 import br.com.senai.sublime_app.billing.domain.PaymentEntity;
 import br.com.senai.sublime_app.billing.domain.SingleSessionAccount;
 import br.com.senai.sublime_app.billing.dto.AccountListItemResponseDTO;
@@ -140,17 +141,15 @@ public class BillingAccountService {
     }
 
     // As parcelas de cada versão, da mais nova para a mais antiga. Qualquer versão da cadeia
-    // leva à atual. O pago das parcelas: os pagamentos + o crédito recebido (o enviado não tira o
-    // pago delas)
+    // leva à atual. O pago das parcelas é o da conta: os pagamentos para elas + o crédito recebido
+    // (o enviado não tira o pago delas), dividido pelo destino (ver "Destino do pagamento" em
+    // Payment, no domain-model)
     @Transactional(readOnly = true)
     public List<ContractVersionInstallmentsResponseDTO> findInstallments(Long contractId) {
         ContractEntity current = currentVersionOf(getContractOrThrow(contractId));
-        List<Long> chainIds = current.getVersionChainIds();
-        Money payments = PaymentEntity.sumOfAmounts(paymentRepository.findByContractIdInAndActiveTrue(chainIds));
-        Money creditReceived = BalanceTransferEntity.sumOfAmounts(balanceTransferRepository.findByContractIdIn(chainIds)
-                .stream().filter(transfer -> chainIds.contains(transfer.getToContract().getId())).toList());
-        return ContractInstallmentHistory.of(current, Money.of(payments.amount().add(creditReceived.amount())),
-                LocalDate.now())
+        LocalDate today = LocalDate.now();
+        ContractAccount account = accountsOf(List.of(current), today).get(current.getId());
+        return ContractInstallmentHistory.of(current, account.installmentsPaid(), today)
                 .versions().stream()
                 .map(ContractVersionInstallmentsResponseDTO::fromVersion)
                 .toList();
@@ -255,8 +254,10 @@ public class BillingAccountService {
 
         ContractAccount accountOf(ContractEntity current, LocalDate today) {
             Long id = current.getId();
+            List<PaymentEntity> payments = paymentsByCurrent.getOrDefault(id, List.of());
             return ContractAccount.of(current, consumptionByCurrent.getOrDefault(id, List.of()),
-                    PaymentEntity.sumOfAmounts(paymentsByCurrent.getOrDefault(id, List.of())),
+                    PaymentEntity.sumOfAmounts(payments),
+                    PaymentEntity.sumOfAmountsTo(payments, PaymentDestination.OPEN_SESSIONS),
                     BalanceTransferEntity.sumOfAmounts(receivedByCurrent.getOrDefault(id, List.of())),
                     BalanceTransferEntity.sumOfAmounts(transferredByCurrent.getOrDefault(id, List.of())), today);
         }
