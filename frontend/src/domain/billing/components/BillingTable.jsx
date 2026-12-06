@@ -56,25 +56,18 @@ export function BillingTable({
   onViewAccount,
   className,
 }) {
-  if (isLoading || isError || accounts.length === 0) {
-    return (
-      <ListMessage
-        isLoading={isLoading}
-        isError={isError}
-        hasRecords={hasRecords}
-        messages={MESSAGES}
-        className={className}
-      />
-    );
-  }
-
   const columns = [
     {
       key: "patient",
       header: "Paciente",
       cell: (account) => <span className={styles.name}>{account.patientName}</span>,
     },
-    { key: "situation", header: "Situação", cell: (account) => <SituationBadges kinds={account.situationKinds} /> },
+    {
+      key: "situation",
+      header: "Situação",
+      skeleton: "badge",
+      cell: (account) => <SituationBadges kinds={account.situationKinds} />,
+    },
     {
       key: "receivable",
       header: "A receber",
@@ -97,6 +90,7 @@ export function BillingTable({
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (account) => (
         <IconButton
           label={`Ver a conta de ${account.patientName}`}
@@ -108,6 +102,13 @@ export function BillingTable({
       ),
     },
   ];
+
+  if (isLoading) {
+    return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} className={className} />;
+  }
+  if (isError || accounts.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} className={className} />;
+  }
 
   // A linha inteira abre a conta (o botão do olho continua, para o teclado)
   return (

@@ -4,7 +4,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Badge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Modal } from "@/shared/components/Modal";
-import { PageLoader } from "@/shared/components/PageLoader";
+import { SkeletonForm } from "@/shared/components/Skeleton";
 import { useTourActions } from "@/shared/tour/useTourActions";
 import { showError, showSuccess } from "@/shared/utils/alert";
 import { usePatients } from "@/domain/patient/api/usePatients";
@@ -237,7 +237,7 @@ export function ContractPage() {
         >
           {/* O formulário abre preenchido: só com o catálogo carregado (o tipo do plano vem dele) */}
           {isCatalogLoading ? (
-            <PageLoader variant="section" label="Carregando o contrato..." />
+            <SkeletonForm fields={6} label="Carregando o contrato..." />
           ) : (
             <ContractForm
               key={amendingContract.id}

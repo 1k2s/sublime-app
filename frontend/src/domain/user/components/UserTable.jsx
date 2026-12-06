@@ -21,22 +21,20 @@ export function UserTable({
   selectedUserId = null,
   onViewDetails,
 }) {
-  if (isLoading || isError || users.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
-  }
-
   const columns = [
     { key: "email", header: "E-mail", cell: (user) => user.email },
     { key: "role", header: "Perfil", cell: (user) => getRole(user.role)?.label ?? user.role },
     {
       key: "status",
       header: "Status",
+      skeleton: "badge",
       cell: (user) => <Badge variant={user.active ? "active" : "inactive"}>{user.active ? "Ativo" : "Inativo"}</Badge>,
     },
     {
       key: "actions",
       header: "Ações",
       align: "center",
+      skeleton: "icon",
       cell: (user) => (
         <IconButton label={`Ver ou editar ${user.email}`} title="Ver / Editar" onClick={() => onViewDetails?.(user)}>
           <Pencil size={16} />
@@ -44,6 +42,11 @@ export function UserTable({
       ),
     },
   ];
+
+  if (isLoading) return <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} />;
+  if (isError || users.length === 0) {
+    return <ListMessage isError={isError} hasRecords={hasRecords} messages={MESSAGES} />;
+  }
 
   // A linha inteira abre o detalhe; a linha aberta fica marcada
   return (

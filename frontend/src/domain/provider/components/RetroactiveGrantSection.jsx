@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
-import { PageLoader } from "@/shared/components/PageLoader";
+import { SkeletonLines } from "@/shared/components/Skeleton";
 import { allowedCountSchema } from "../schemas/retroactiveGrantSchema";
 import styles from "./RetroactiveGrantSection.module.css";
 
@@ -37,7 +37,7 @@ export function RetroactiveGrantSection({ grant, isLoading = false, onGrant, isG
       </h4>
 
       {isLoading ? (
-        <PageLoader variant="compact" label="Carregando a liberação..." />
+        <SkeletonLines lines={1} label="Carregando a liberação..." className={styles.status} />
       ) : (
         <p className={styles.status}>
           {grant ? (

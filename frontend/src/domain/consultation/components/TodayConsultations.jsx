@@ -31,8 +31,8 @@ export function TodayConsultations({
 }) {
   const [confirmingId, setConfirmingId] = useState(null);
 
-  if (isLoading || isError || consultations.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} messages={MESSAGES} className={className} />;
+  if (!isLoading && (isError || consultations.length === 0)) {
+    return <ListMessage isError={isError} messages={MESSAGES} className={className} />;
   }
 
   function confirmUndo(id) {
@@ -106,7 +106,13 @@ export function TodayConsultations({
   return (
     <section className={[styles.section, className].filter(Boolean).join(" ")} aria-label="Lançamentos de hoje">
       <h2 className={styles.title}>Lançamentos de hoje</h2>
-      <DataTable columns={columns} rows={consultations} selectedRowKey={lastLaunched?.id ?? null} />
+      <DataTable
+        columns={columns}
+        rows={consultations}
+        selectedRowKey={lastLaunched?.id ?? null}
+        isLoading={isLoading}
+        loadingLabel={MESSAGES.loading}
+      />
     </section>
   );
 }

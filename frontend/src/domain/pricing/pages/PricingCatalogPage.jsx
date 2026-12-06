@@ -176,7 +176,7 @@ export function PricingCatalogPage() {
   }
 
   function renderTable() {
-    if (isLoading) return <ListMessage isLoading messages={TABLE_MESSAGES} />;
+    if (isLoading) return <PriceTable showGroup={groupFilter === ALL} isLoading loadingLabel={TABLE_MESSAGES.loading} />;
     if (groupsQuery.isError) return <ListMessage isError messages={GROUP_MESSAGES} />;
     if (groups.length === 0) return <ListMessage messages={GROUP_MESSAGES} />;
     if (techniquesQuery.isError) return <ListMessage isError messages={TECHNIQUE_MESSAGES} />;

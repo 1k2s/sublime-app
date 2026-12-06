@@ -7,11 +7,11 @@
 import { useMemo, useRef, useState } from "react";
 import { Card } from "@/shared/components/Card";
 import { Chart } from "@/shared/components/Chart";
-import { PageLoader } from "@/shared/components/PageLoader";
 import { formatCurrency } from "@/shared/utils/money";
 import { formatChargedAbsenceCount, formatConsultationCount } from "../display/earningsLabels";
 import { buildPayoutCompositionOption, PAYOUT_SERIES_INDEX } from "../display/payoutCompositionOption";
 import { useAnimatedNumber } from "../hooks/useAnimatedNumber";
+import { PayoutCompositionSkeleton } from "./PayoutCompositionSkeleton";
 import styles from "./PayoutCompositionChart.module.css";
 
 // As cores da paleta (index.css), lidas na hora: o canvas do ECharts não entende var()
@@ -109,7 +109,7 @@ export function PayoutCompositionChart({ earnings, isLoading = false, errorMessa
       );
     }
     if (isLoading || !earnings) {
-      return <PageLoader variant="section" label="Carregando a composição do repasse..." />;
+      return <PayoutCompositionSkeleton />;
     }
     if (!hasPayout(earnings)) {
       return <p className={styles.empty}>Nenhum repasse no período.</p>;

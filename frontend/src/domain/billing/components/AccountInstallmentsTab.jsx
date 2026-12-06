@@ -101,8 +101,17 @@ function replacedValue(installments) {
 // mais antiga (as anteriores tracejadas). Cada tabela rola por dentro, com o cabeçalho parado; os
 // blocos dividem o painel na proporção do conteúdo. versions: as do installments da API
 export function AccountInstallmentsTab({ versions = [], isLoading = false, isError = false }) {
-  if (isLoading || isError || versions.length === 0) {
-    return <ListMessage isLoading={isLoading} isError={isError} hasRecords={false} messages={MESSAGES} />;
+  if (isLoading) {
+    return (
+      <div className={styles.installments}>
+        <section className={styles.block}>
+          <DataTable columns={columns} isLoading loadingLabel={MESSAGES.loading} compact className={styles.table} />
+        </section>
+      </div>
+    );
+  }
+  if (isError || versions.length === 0) {
+    return <ListMessage isError={isError} hasRecords={false} messages={MESSAGES} />;
   }
 
   const [paidPart, ...otherParts] = summaryOf(versions[0]);
