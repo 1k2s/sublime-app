@@ -9,7 +9,8 @@ const MOVE_MS = 650;
 const PRESS_MS = 220;
 const AFTER_CLICK_MS = 250;
 const KEY_MS = 50;
-const CHART_TIMEOUT_MS = 5000;
+// O gráfico baixa o código dele (o ECharts) só quando a aba abre
+const CHART_TIMEOUT_MS = 10000;
 const DEFAULT_TIMEOUT_MS = 4000;
 const STABLE_TIMEOUT_MS = 800;
 // Diferença de medida (px) que não conta como movimento ou como corte
@@ -56,8 +57,17 @@ function isRendered(element) {
   return width > 0 && height > 0 && getComputedStyle(element).visibility !== "hidden";
 }
 
-function findElement(target, text) {
-  const elements = [...document.querySelectorAll(target)].filter(isRendered);
+// Ainda carregando: o skeleton (e a prévia que recalcula) marca o aria-busy
+function isLoading(element) {
+  return element.closest('[aria-busy="true"]') !== null;
+}
+
+// ready: só o que já terminou de carregar (as ações e os alvos dos passos esperam os dados, para não
+// mirar nem clicar num skeleton). O destaque não usa: ele segue o elemento enquanto carrega
+function findElement(target, text, { ready = false } = {}) {
+  const elements = [...document.querySelectorAll(target)].filter(
+    (element) => isRendered(element) && !(ready && isLoading(element)),
+  );
   if (text === undefined) return elements[0] ?? null;
   const wanted = normalizeText(text);
   const readText = (element) => normalizeText(element.textContent);
@@ -68,20 +78,42 @@ function findElement(target, text) {
   );
 }
 
-// O recorte de um destaque, ou null se o elemento não existe ou não aparece
+// O campo com a lista aberta (RichSelect, Combobox e as buscas): aponta a lista pelo aria-controls
+const OPEN_LIST_FIELD = '[aria-expanded="true"][aria-controls]';
+
+// As listas abertas pelo elemento ou pelos campos dele
+function findOpenLists(element) {
+  const fields = [...(element.matches(OPEN_LIST_FIELD) ? [element] : []), ...element.querySelectorAll(OPEN_LIST_FIELD)];
+  return fields
+    .map((field) => document.getElementById(field.getAttribute("aria-controls")))
+    .filter((list) => list?.getAttribute("role") === "listbox" && isRendered(list));
+}
+
+function union(rects) {
+  const x = Math.min(...rects.map((rect) => rect.x));
+  const y = Math.min(...rects.map((rect) => rect.y));
+  const right = Math.max(...rects.map((rect) => rect.x + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height));
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+// O recorte de um destaque, ou null se o elemento não existe ou não aparece. Com uma lista aberta por
+// ele (ex: o plano do contrato), o recorte cresce até cobrir a lista, que sai para fora do elemento
 export function measureHighlight(target) {
   const element = findElement(target);
   if (!element) return null;
-  const rect = getVisibleRect(element);
-  return rect.width > 0 && rect.height > 0 ? rect : null;
+  const rects = [element, ...findOpenLists(element)]
+    .map(getVisibleRect)
+    .filter((rect) => rect.width > 0 && rect.height > 0);
+  return rects.length > 0 ? union(rects) : null;
 }
 
-// text: entre os elementos do alvo, o que tem esse texto. enabled: espera também o elemento ficar
-// habilitado (ex: um botão que aguarda os dados)
+// Espera o elemento aparecer, já carregado. text: entre os elementos do alvo, o que tem esse texto.
+// enabled: espera também o elemento ficar habilitado (ex: um botão que aguarda os dados)
 export function waitForElement(run, target, { text, timeout = DEFAULT_TIMEOUT_MS, enabled = false } = {}) {
   return run.poll({
     attempt: () => {
-      const element = findElement(target, text);
+      const element = findElement(target, text, { ready: true });
       return element && !(enabled && element.disabled) ? element : null;
     },
     timeout,

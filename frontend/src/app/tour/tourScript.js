@@ -33,6 +33,7 @@ const DASHBOARD_TABS = 'main [role="tablist"]';
 const EARNINGS = `${OPEN_PANEL} [aria-live="polite"]`;
 const PROVIDER_EARNINGS = `${OPEN_PANEL} section[aria-label="Rendimento por prestador"]`;
 const PERIOD_CONSULTATIONS = `${OPEN_PANEL} section[aria-label="Atendimentos do período"]`;
+const STATUS_FILTER = `${PERIOD_CONSULTATIONS} [role="combobox"]`;
 const CHART = `${OPEN_PANEL} [role="img"]`;
 const CHART_CARD = `${OPEN_PANEL} section:has([role="img"])`;
 const CHART_LEGEND = `${CHART_CARD} ul > li`;
@@ -178,10 +179,13 @@ const dashboard = {
       presenterNotes: ["Mostra a data do atendimento e a do lançamento", "O valor é gravado no lançamento e não muda depois"],
       placement: "top",
       prepare: { name: "showTab", tab: "summary" },
+      // O filtro é um RichSelect: abre a lista e escolhe a opção, como na técnica de Preços
       demo: [
-        { action: "select", target: `${PERIOD_CONSULTATIONS} select`, value: "NO_SHOW" },
+        { action: "click", target: STATUS_FILTER },
+        { action: "clickText", target: OPTION, text: "Faltou" },
         { action: "wait", ms: 1400 },
-        { action: "select", target: `${PERIOD_CONSULTATIONS} select`, value: "ALL" },
+        { action: "click", target: STATUS_FILTER },
+        { action: "clickText", target: OPTION, text: "Todos" },
       ],
     },
     {

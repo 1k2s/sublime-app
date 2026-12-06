@@ -103,11 +103,12 @@ function TourCursor({ position, pressCount }) {
   );
 }
 
-function StepStatus({ status, nextTitle }) {
+function StepStatus({ status, isPreparing, nextTitle }) {
   if (status === "running") {
     return (
       <p className={styles.status}>
-        <span className={styles.spinner} aria-hidden="true" /> Demonstrando...
+        <span className={styles.spinner} aria-hidden="true" />{" "}
+        {isPreparing ? "Preparando a apresentação..." : "Demonstrando..."}
       </p>
     );
   }
@@ -160,7 +161,7 @@ function TourBox({ ref, engine, state, position }) {
 
       <h2 className={styles.title}>{step.title}</h2>
       <p className={styles.description}>{step.description}</p>
-      <StepStatus status={status} nextTitle={nextChapter?.title} />
+      <StepStatus status={status} isPreparing={state.isPreparing} nextTitle={nextChapter?.title} />
 
       <div className={styles.actions}>
         <Button variant="outline" className={styles.action} onClick={engine.previous} disabled={isFirst}>

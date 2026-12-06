@@ -66,6 +66,8 @@ const CLOSED_STATE = {
   isActive: false,
   // Há um alerta do sistema por cima da tela: o tour espera
   isSuspended: false,
+  // Os dados de exemplo ainda estão sendo montados (a abertura)
+  isPreparing: false,
   chapters: [],
   chapterIndex: 0,
   stepIndex: 0,
@@ -108,6 +110,8 @@ export function createTourEngine() {
   let snapshot = null;
   // A devolução do estado em andamento (o formulário espera a page montá-lo)
   let restoring = Promise.resolve();
+  // A montagem dos dados de exemplo, que os passos esperam
+  let preparing = Promise.resolve();
 
   function update(changes) {
     state = { ...state, ...changes };
@@ -220,6 +224,7 @@ export function createTourEngine() {
 
     try {
       await restoring;
+      await preparing;
       run.check();
       await enterScreen(screen, run);
       await prepareScreen(screen, step, run);
@@ -269,10 +274,17 @@ export function createTourEngine() {
     snapshot = isOnRoute(screen.route) && findTourActions(screen.id) ? captureScreen(screen.id) : null;
     exampleData = createTourData();
     setRequestOverride(createRequestOverride(exampleData.respond));
+    const loading = exampleData.preload();
+    preparing = loading;
+    // Só a montagem deste tour encerra a espera (fechado e aberto de novo, há outra)
+    loading.then(() => {
+      if (preparing === loading && state.isActive) update({ isPreparing: false });
+    });
     reloadData();
     update({
       ...CLOSED_STATE,
       isActive: true,
+      isPreparing: true,
       chapters,
       chapterIndex,
       cursor: { x: window.innerWidth / 2, y: window.innerHeight / 2 },

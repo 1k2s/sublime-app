@@ -27,7 +27,8 @@ Iniciada em 2026-11-30.
   Edge em 1280 e 1440 px, com o **backend real e o banco vazio**: os 48 passos concluem e só saem
   leituras e prévias; o início pela URL (também passando pelo login), a devolução do estado em Usuários,
   Preços, Prestadores e Lançamentos e a liberação de retroativo simulada foram conferidos no navegador.
-  **Não testados** pelo time.
+  **Não testados** pelo time. Depois do skeleton (2026-12-06): os 48 passos concluem no Edge em 1440 px,
+  com a CPU normal e 4× mais lenta, com o backend real e o catálogo da V4.
 - **Falta:** o teste do time (Contratos e Financeiro primeiro); as etapas 4 e 5.
 
 ## 2. Objetivo e escopo
@@ -79,6 +80,14 @@ na primeira visita, ensaio automático, controle de velocidade.
   paga, 6 sessões feitas e sem indicação (repasse de 40%). O contrato com aditivo é o do Gustavo Martins
   Teixeira. O saldo de sessões no Lançamento vem do contrato de exemplo do paciente. Os outros números
   (atendimentos do dia, rendimentos) continuam sendo do exemplo.
+- **O tour espera os dados carregarem** (2026-12-06): um elemento dentro de `aria-busy="true"` (o skeleton
+  das listas e dos números, a prévia que recalcula) não conta como encontrado, e o passo espera os dados em
+  vez de mirar ou clicar no skeleton. O destaque continua seguindo o elemento enquanto ele carrega. Na
+  abertura, os exemplos que custam buscar (o catálogo, os atendimentos e os contratos, com as prévias) são
+  montados de uma vez (`preload`), e a caixa mostra "Preparando a apresentação..." até terminar: as telas
+  não ficam carregando no meio da demonstração. *Descartado:* desacoplar o tour do backend, com o catálogo
+  fixo e as prévias calculadas no front (repetiria no front a regra do contrato, com números que podem
+  divergir do sistema).
 - **Leitura de pessoa sem exemplo é recusada** (2026-12-01): pacientes, contratos, contas, pagamentos,
   atendimentos, prestadores e usuários não vão à API com o tour aberto, para os dados reais não
   aparecerem. Ex: abrir uma conta no Financeiro mostra o erro de carregamento.
@@ -199,6 +208,11 @@ Pré-requisito: logado como `ADMIN`. O banco pode estar vazio.
   meio digitado no Financeiro se perde; depois de devolvida, a revisão do aditivo mostra o erro da API só
   na mensagem, sem marcar o campo; os atendimentos de exemplo não batem um a um com as sessões usadas
   nos contratos.
+- **Corrigido no tour** (2026-12-06): com o skeleton (PR #70), "O contrato por inteiro" e a revisão do aditivo
+  falhavam às vezes (a lista ou a prévia ainda carregando), e "O cadastro completo a um clique" podia clicar
+  numa linha do skeleton; o filtro de status do Dashboard virou `RichSelect`, e o passo dele usava a ação do
+  `<select>` nativo; o gráfico do Panorama passava do tempo na primeira abertura (o ECharts baixando), que
+  subiu para 10 s.
 - **Corrigido no tour** (2026-12-02): fechar o tour no Lançamento mandava à API duas leituras do prestador
   de exemplo (404), e sair do Lançamento pelo Continuar deixava o prestador de exemplo lembrado no
   navegador.

@@ -415,7 +415,7 @@ function toEarnings(consultations) {
   };
 }
 
-// Devolve { respond, preparations }. respond({ method, url, params, data }): { data } (os dados da rota,
+// Devolve { respond, preparations, preload }. respond({ method, url, params, data }): { data } (os dados da rota,
 // ou a Promise deles), { refusal } (a mensagem) ou null, se a rota não é de exemplo. preparations: as que
 // mudam os exemplos (ex: a liberação de retroativo), citadas no "prepare" do roteiro
 export function createTourData(now = new Date()) {
@@ -732,8 +732,16 @@ export function createTourData(now = new Date()) {
     return { data: previewAmendment(amendedId, data ?? {}) };
   }
 
+  // Monta de uma vez, na abertura, o que custa buscar: o catálogo, os atendimentos e os contratos (com
+  // uma prévia do backend por versão). Assim nenhuma tela fica carregando no meio da demonstração. Nunca
+  // falha: a tela que precisar de um dado que não veio mostra o erro dela
+  function preload() {
+    return Promise.allSettled([getConsultations(), getContracts()]).then(() => undefined);
+  }
+
   return {
     respond: (request) => (request.method === "get" ? respondToRead(request) : respondToWrite(request)),
     preparations,
+    preload,
   };
 }
