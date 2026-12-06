@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Eye } from "lucide-react";
 import { getRole } from "@/domain/auth/roles";
 import { Badge } from "@/shared/components/Badge";
 import { DataTable } from "@/shared/components/DataTable";
@@ -46,16 +46,16 @@ export function ProviderTable({
     },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (provider) => (
         <IconButton
-          label={`Ver ou editar ${provider.name}`}
-          title="Ver / Editar"
+          label={`Ver detalhes de ${provider.name}`}
+          title="Ver detalhes"
           onClick={() => onViewDetails?.(provider)}
         >
-          <Pencil size={16} />
+          <Eye size={16} />
         </IconButton>
       ),
     },

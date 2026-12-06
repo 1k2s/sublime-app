@@ -108,3 +108,6 @@ export function contractPeriodText(contract) {
   if (contract.contractStatus === "CURRENT") return `Vigente até ${end}`;
   return `${getContractStatus(contract.contractStatus).label} · fim em ${end}`;
 }
+
+// O selo do item que o aditivo incluiu: o mesmo texto e a mesma cor do web
+export const ADDED_IN_AMENDMENT = { label: "Novo no aditivo", badge: "suggestion" };

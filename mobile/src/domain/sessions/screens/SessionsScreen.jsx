@@ -1,4 +1,4 @@
-// As sessões do contrato acompanhado (escolhido na aba Contratos), com o valor de cada uma, da mais recente para a mais antiga, numa linha do tempo agrupada
+// As sessões do contrato em exibição (escolhido na aba Contratos), com o valor de cada uma, da mais recente para a mais antiga, numa linha do tempo agrupada
 // por mês. O "Filtrar" abre o painel do período, da técnica e da duração (filtros da tela, sobre a
 // lista que a API já devolveu)
 import { useState } from "react";

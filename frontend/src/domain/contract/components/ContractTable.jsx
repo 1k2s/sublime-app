@@ -77,7 +77,7 @@ export function ContractTable({
     },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (contract) => (

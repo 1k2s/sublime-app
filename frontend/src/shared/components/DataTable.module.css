@@ -45,8 +45,8 @@
 }
 
 /* Cabeçalho nos tokens --color-table-head* (hoje, o branco das linhas), em negrito, parado no topo
-   ao rolar, com uma borda mais marcada embaixo. Linhas brancas, sem listra e sem negrito, todas no
-   mesmo cinza; com o mouse em cima (ou a linha aberta), um cinza neutro e uma barra verde à esquerda
+   ao rolar, com uma borda mais marcada embaixo. Linhas brancas, sem listra e sem negrito, no
+   --color-table-text; com o mouse em cima (ou a linha aberta), um cinza neutro e uma barra verde à esquerda
    (o cinza, e não um verde, deixa as etiquetas verdes em destaque) */
 .table {
   width: 100%;
@@ -74,7 +74,7 @@
   & td {
     padding: 13px 20px;
     border-top: 1px solid var(--color-row-line);
-    color: var(--color-muted);
+    color: var(--color-table-text);
     font-weight: 400;
     vertical-align: middle;
   }

@@ -641,12 +641,14 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
   - **A rolagem é da tabela, não da página:** a page ocupa a altura do conteúdo (`height:
     100%`, em coluna), o título e os filtros ficam parados, e a tabela rola por dentro, com o
     cabeçalho fixo.
-  - **Visual:** cabeçalho claro e em negrito (tokens `--color-table-head*`); linhas brancas,
-    todas no mesmo cinza e sem negrito (sem destaque por coluna); com o mouse em cima, um cinza
-    neutro e uma barra verde à esquerda.
+  - **Visual:** cabeçalho claro, em negrito e em maiúsculas (tokens `--color-table-head*`); linhas
+    brancas, com o texto todo na cor dos títulos (`--color-table-text`) e sem negrito (sem destaque
+    por coluna); com o mouse em cima, um cinza neutro e uma barra verde à esquerda.
   - **A linha inteira abre o detalhe** (`onRowClick`), e a linha aberta fica marcada como no
     hover enquanto o modal está aberto (`selectedRowKey`, o `id` que a page já guarda para o
-    modal). O botão de ação da linha continua, para o teclado.
+    modal). O botão de ação da linha continua, para o teclado: quando só abre o detalhe, é o
+    olho, na coluna "Detalhes"; a coluna se chama "Ações" quando tem ações de verdade (ex: o
+    "Desfazer" do Lançamento).
   - **`compact`:** tabela com muitas colunas (ex: Preços) cabe na largura, com os títulos
     quebrando linha.
   - **`getRowClassName`:** uma classe a mais na linha, para destacar ou apagar uma (ex: a sessão
@@ -727,8 +729,8 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
     usuário confirma;
   - `--color-change-bg` e `--color-change-text`: o que é **novo ou alterado** (as
     "Alterações" do aditivo, o histórico do contrato, o item novo);
-  - `--color-frame-*` (molduras claras), `--color-table-head*` (cabeçalho das tabelas) e
-    `--color-row-*` (linhas das tabelas);
+  - `--color-frame-*` (molduras claras), `--color-table-head*` (cabeçalho das tabelas),
+    `--color-table-text` (texto das linhas) e `--color-row-*` (linhas das tabelas);
   - `--color-neutral-*` (selo neutro, ex: "A vencer"), `--color-count-bg` (a contagem dos
     filtros e o trilho das barras de uso) e `--color-extra` (o além do contratado, na barra de
     uso do item).
@@ -812,7 +814,7 @@ Contratos), escolhido em 2026-11-11 a partir do que cada uma fazia melhor:
 - **Sem a `VITE_API_URL`, o `apiClient` falha ao carregar** (`requireApiUrl`), com a causa no
   console. Sem o endereço, o Axios chamaria o próprio Vite, que responde 200 com o
   `index.html`, e as telas quebrariam sem dizer o motivo.
-- **A sessão termina** no logout, ao abrir o app com a sessão vencida (pela
+- **A sessão termina** no logout (com a confirmação, "Sair do sistema?"), ao abrir o app com a sessão vencida (pela
   `sublime.authExpiresAt`) ou incompleta, e num 401 da API (garantia final: token vencido
   durante o uso, usuário inativado ou com o perfil alterado).
 - **Ao sair, o cache do TanStack Query é limpo** (`queryClient.clear()` no `signOut`), para
@@ -921,8 +923,8 @@ TanStack Query), `components/`, `display/` (rótulos e cores do que a API manda)
 
 ### Telas e estilo do app
 
-- **O contrato acompanhado** (`SelectedContractContext`): começa no vigente, muda pela aba
-  Contratos e vale para as abas, para o "Ver todos" dos pagamentos e para o detalhe.
+- **O contrato em exibição** (`SelectedContractContext`): começa no vigente, muda pela aba
+  Contratos ("Mostrar nas outras abas"; o escolhido fica marcado "Em exibição") e vale para as abas, para o "Ver todos" dos pagamentos e para o detalhe.
 - **Os estados de uma leitura** (carregando, erro com "Tentar de novo" e vazio) pelo
   `QueryState` (`shared/components`), iguais em todas as telas. O carregando é o indicador do
   sistema, sem o skeleton do web.

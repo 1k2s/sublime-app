@@ -1,0 +1,12 @@
+/* Os botões à direita, como no rodapé da conta do paciente */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+}

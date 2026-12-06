@@ -29,6 +29,9 @@ public record MyAccountResponseDTO(String patientName, List<MyContractDTO> contr
             int amendmentNumber,
             LocalDate startDate,
             LocalDate endDate,
+            // o dia do aditivo e o fim da versão anterior (nulos na original)
+            LocalDate amendedOn,
+            LocalDate previousEndDate,
             boolean active,
             PaymentMethod paymentMethod,
             ContractStatus contractStatus,
@@ -43,7 +46,8 @@ public record MyAccountResponseDTO(String patientName, List<MyContractDTO> contr
 
         static MyContractDTO fromAccount(ContractAccountDTO contract) {
             return new MyContractDTO(contract.contractId(), contract.planName(), contract.amendmentNumber(),
-                    contract.startDate(), contract.endDate(), contract.active(), contract.paymentMethod(),
+                    contract.startDate(), contract.endDate(), contract.amendedOn(), contract.previousEndDate(),
+                    contract.active(), contract.paymentMethod(),
                     contract.contractStatus(), contract.totalValue(), contract.paid(), contract.due(), contract.balance(),
                     contract.status(), contract.situation(), contract.installments(),
                     contract.items().stream().map(MyItemDTO::fromItem).toList());
@@ -51,15 +55,16 @@ public record MyAccountResponseDTO(String patientName, List<MyContractDTO> contr
     }
 
     // As sessões de um item: usadas e contratadas, e as além do contratado (no Grupo, por aula); a
-    // frequência, o valor da sessão e o total do item (o detalhe do contrato)
+    // frequência, o valor da sessão e o total do item (o detalhe do contrato). addedInCurrentVersion:
+    // o item que o aditivo incluiu
     public record MyItemDTO(String techniqueName, Integer durationMinutes, SessionFrequency frequency,
-            Integer weeklyFrequency, boolean groupItem, int used, int contracted, int extraCount,
-            BigDecimal sessionValue, BigDecimal contractedValue) {
+            Integer weeklyFrequency, boolean groupItem, boolean addedInCurrentVersion, int used, int contracted,
+            int extraCount, BigDecimal sessionValue, BigDecimal contractedValue) {
 
         static MyItemDTO fromItem(ItemDTO item) {
             return new MyItemDTO(item.techniqueName(), item.durationMinutes(), item.frequency(), item.weeklyFrequency(),
-                    item.groupItem(), item.used(), item.contracted(), item.extraCount(), item.sessionValue(),
-                    item.contractedValue());
+                    item.groupItem(), item.addedInCurrentVersion(), item.used(), item.contracted(), item.extraCount(),
+                    item.sessionValue(), item.contractedValue());
         }
     }
 

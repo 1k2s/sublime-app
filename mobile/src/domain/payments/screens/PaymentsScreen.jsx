@@ -71,7 +71,12 @@ export function PaymentsScreen() {
           <Text style={styles.month}>{formatMonthYear(group.month)}</Text>
           <View style={styles.card}>
             {group.items.map((payment, index) => (
-              <PaymentRow key={payment.id} payment={payment} isLast={index === group.items.length - 1} />
+              <PaymentRow
+                key={payment.id}
+                payment={payment}
+                currentAmendmentNumber={selected?.contract?.amendmentNumber}
+                isLast={index === group.items.length - 1}
+              />
             ))}
           </View>
         </View>

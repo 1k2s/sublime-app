@@ -1,6 +1,6 @@
 // A aba Contratos: o vigente em cima, os encerrados (vencido, encerrado, cancelado) embaixo e, se
-// houver, as sessões avulsas. O contrato acompanhado nas outras abas leva a marca "Acompanhando". O
-// toque num contrato abre o detalhe (onde se escolhe acompanhá-lo); nos avulsos, escolhe direto
+// houver, as sessões avulsas. O contrato mostrado nas outras abas leva a marca "Em exibição". O
+// toque num contrato abre o detalhe (onde se escolhe mostrá-lo); nos avulsos, escolhe direto
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -108,7 +108,7 @@ function FollowedMark() {
   return (
     <View style={styles.followed}>
       <Ionicons name="checkmark" size={16} color={colors.primaryStrong} />
-      <Text style={styles.followedText}>Acompanhando</Text>
+      <Text style={styles.followedText}>Em exibição</Text>
     </View>
   );
 }

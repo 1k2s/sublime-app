@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Modal } from "@/shared/components/Modal";
+import { AppAccessSection } from "@/domain/patient/components/AppAccessSection";
 import { formatDate } from "@/shared/utils/date";
 import { maskCep, maskCpf, maskPhone } from "@/shared/utils/masks";
 import styles from "@/domain/patient/components/PatientDetailsModal.module.css";
@@ -22,9 +23,11 @@ import styles from "@/domain/patient/components/PatientDetailsModal.module.css";
 export function PatientDetailsModal({
   patient,
   isTogglingStatus = false,
+  isGrantingAppAccess = false,
   onClose,
   onEdit,
   onToggleStatus,
+  onGrantAppAccess,
 }) {
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -130,6 +133,15 @@ export function PatientDetailsModal({
               </span>
             </div>
           </div>
+        </div>
+
+        <div className={styles.section}>
+          <h4 className={styles.sectionTitle}>Acesso ao app</h4>
+          <AppAccessSection
+            patient={patient}
+            isSubmitting={isGrantingAppAccess}
+            onGrant={onGrantAppAccess && ((password, options) => onGrantAppAccess(patient, password, options))}
+          />
         </div>
 
         <div className={styles.section}>

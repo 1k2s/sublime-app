@@ -79,7 +79,7 @@ export function PriceTable({
     },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (row) => (

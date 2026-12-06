@@ -6,10 +6,12 @@
   --color-frame-line: #c9d2cc;
   /* Sombra suave entre o menu e o painel (e em volta da pílula clara no menu fechado) */
   --shadow-panel-edge: rgb(16 24 40 / 0.09);
-  /* Cabeçalho das tabelas (DataTable): o fundo branco das linhas, rótulos em cinza; a borda embaixo é
-     a da moldura */
+  /* Cabeçalho das tabelas (DataTable): o fundo branco das linhas, rótulos no quase preto dos títulos;
+     a borda embaixo é a da moldura. O texto das células no mesmo tom (as linhas secundárias de cada
+     tabela continuam no cinza, para a hierarquia) */
   --color-table-head: var(--color-surface);
-  --color-table-head-text: var(--color-muted);
+  --color-table-head-text: var(--color-title);
+  --color-table-text: var(--color-title);
   --color-table-head-line: var(--color-frame-line);
   /* Linhas da tabela: a divisória entre elas e o fundo com o mouse em cima (ou da linha aberta) */
   --color-row-line: #e8eef0;

@@ -1,4 +1,4 @@
-// O Financeiro do contrato acompanhado, numa tela só: no cabeçalho verde, o total do contrato e o
+// O Financeiro do contrato em exibição, numa tela só: no cabeçalho verde, o total do contrato e o
 // pago; embaixo, a situação do paciente (em dia, em atraso, em aberto...), a linha do tempo das
 // parcelas e os últimos pagamentos, com o "Ver todos" (a lista inteira, com os filtros). Os números
 // e a situação vêm prontos da API
@@ -81,13 +81,13 @@ export function FinanceScreen() {
           <View style={styles.cardPadding}>
             <ProgressBar value={selected.contract.installments.paidCount} total={selected.contract.installments.totalCount} height={6} />
           </View>
-          {Number(installmentsQuery.data?.paidBeforeAmendment) > 0 ? (
-            <Text style={[styles.muted, styles.cardPadding]}>
-              {`${formatCurrency(installmentsQuery.data.paidBeforeAmendment)} pagos antes do aditivo`}
-            </Text>
-          ) : null}
           <QueryState query={installmentsQuery} />
-          {installmentsQuery.data ? <InstallmentTimeline installments={installmentsQuery.data.installments} /> : null}
+          {installmentsQuery.data ? (
+            <InstallmentTimeline
+              installments={installmentsQuery.data.installments}
+              paidBeforeAmendment={installmentsQuery.data.paidBeforeAmendment}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -98,7 +98,12 @@ export function FinanceScreen() {
           {recentPayments.length > 0 ? (
             <View style={styles.listCard}>
               {recentPayments.map((payment, index) => (
-                <PaymentRow key={payment.id} payment={payment} isLast={index === recentPayments.length - 1} />
+                <PaymentRow
+                  key={payment.id}
+                  payment={payment}
+                  currentAmendmentNumber={selected.contract?.amendmentNumber}
+                  isLast={index === recentPayments.length - 1}
+                />
               ))}
               <Pressable
                 accessibilityRole="button"

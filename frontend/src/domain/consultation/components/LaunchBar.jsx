@@ -55,8 +55,11 @@ export function LaunchBar({
   const warning = getSessionWarning(option?.remainingSessions);
   const yesterday = today ? toDateInputValue(subDays(parseISO(today), 1)) : undefined;
 
-  // Ao abrir e depois de cada lançamento: o foco vai para o primeiro campo vazio do começo
+  // Depois de cada lançamento (e da troca de prestador): o foco vai para o primeiro campo vazio do
+  // começo. Ao abrir, só para o prestador, que lança o dia todo; o admin entra na tela para olhar e
+  // escolhe por onde começar (o resetCount começa em 0 e sobe a cada reset)
   useEffect(() => {
+    if (isAdmin && draft.resetCount === 0) return;
     (isAdmin && !providerId ? providerRef : patientRef).current?.focus();
     // Só no lançamento (resetCount) e ao abrir: não persegue o foco a cada mudança de campo
     // eslint-disable-next-line react-hooks/exhaustive-deps

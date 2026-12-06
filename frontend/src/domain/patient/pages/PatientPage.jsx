@@ -5,6 +5,7 @@ import {
   useActivatePatient,
   useCreatePatient,
   useDeactivatePatient,
+  useGrantAppAccess,
   usePatients,
   useUpdatePatient,
 } from "@/domain/patient/api/usePatients";
@@ -16,7 +17,7 @@ import { filterPatients } from "@/domain/patient/filterPatients";
 import { Button } from "@/shared/components/Button";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useTourActions } from "@/shared/tour/useTourActions";
-import { showError } from "@/shared/utils/alert";
+import { showError, showSuccess } from "@/shared/utils/alert";
 import styles from "@/domain/patient/pages/PatientPage.module.css";
 
 const INITIAL_STATE = {
@@ -39,6 +40,7 @@ export function PatientPage() {
   const updatePatientMutation = useUpdatePatient();
   const deactivatePatientMutation = useDeactivatePatient();
   const activatePatientMutation = useActivatePatient();
+  const grantAppAccessMutation = useGrantAppAccess();
 
   const visiblePatients = filterPatients(patients, { search, status });
   // Lido da lista inteira: depois de inativar ou reativar, o modal mostra o estado novo
@@ -52,6 +54,23 @@ export function PatientPage() {
   function handleToggleStatus(patient) {
     const mutation = patient.active ? deactivatePatientMutation : activatePatientMutation;
     mutation.mutate(patient.id, { onError: (error) => showError(error.message) });
+  }
+
+  // O acesso ao app: o modal continua aberto e passa a mostrar "Liberado" (a lista é recarregada)
+  function handleGrantAppAccess(patient, password, { applyApiErrors, onSuccess }) {
+    grantAppAccessMutation.mutate(
+      { id: patient.id, password },
+      {
+        onSuccess: () => {
+          onSuccess?.();
+          showSuccess("Acesso criado. Passe ao paciente o e-mail do cadastro e a senha provisória.");
+        },
+        onError: (error) => {
+          applyApiErrors?.(error);
+          showError(error.message);
+        },
+      }
+    );
   }
 
   function handleSavePatient(payload, { applyApiErrors }) {
@@ -140,6 +159,8 @@ export function PatientPage() {
             onClose={() => setSelectedPatientId(null)}
             onEdit={handleStartEdit}
             onToggleStatus={handleToggleStatus}
+            isGrantingAppAccess={grantAppAccessMutation.isPending}
+            onGrantAppAccess={handleGrantAppAccess}
           />
         </>
       ) : (

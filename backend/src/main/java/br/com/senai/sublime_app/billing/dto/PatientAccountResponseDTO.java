@@ -32,6 +32,10 @@ public record PatientAccountResponseDTO(
             int amendmentNumber,
             LocalDate startDate,
             LocalDate endDate,
+            // o dia do aditivo desta versão e o fim da versão anterior (nulos na original): o
+            // aditivo que prorrogou mostra o fim de antes
+            LocalDate amendedOn,
+            LocalDate previousEndDate,
             boolean active,
             // a forma combinada no contrato (a do pagamento é a real)
             PaymentMethod paymentMethod,
@@ -64,12 +68,15 @@ public record PatientAccountResponseDTO(
 
         static ContractAccountDTO fromAccount(ContractAccount account) {
             ContractEntity contract = account.contract();
+            ContractEntity previous = contract.getPreviousContract();
             return new ContractAccountDTO(
                     contract.getId(),
                     contract.getPlan().getName(),
                     contract.getAmendmentNumber(),
                     contract.getStartDate(),
                     contract.getEndDate(),
+                    previous != null ? contract.getCreatedAt() : null,
+                    previous != null ? previous.getEndDate() : null,
                     contract.isActive(),
                     contract.getPaymentMethod(),
                     account.contractStatus(),
