@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Eye } from "lucide-react";
 import { getRole } from "@/domain/auth/roles";
 import { Badge } from "@/shared/components/Badge";
 import { DataTable } from "@/shared/components/DataTable";
@@ -32,12 +32,12 @@ export function UserTable({
     },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (user) => (
-        <IconButton label={`Ver ou editar ${user.email}`} title="Ver / Editar" onClick={() => onViewDetails?.(user)}>
-          <Pencil size={16} />
+        <IconButton label={`Ver detalhes de ${user.email}`} title="Ver detalhes" onClick={() => onViewDetails?.(user)}>
+          <Eye size={16} />
         </IconButton>
       ),
     },

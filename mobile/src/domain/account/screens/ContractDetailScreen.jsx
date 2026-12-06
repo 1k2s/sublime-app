@@ -1,5 +1,6 @@
-// O detalhe de um contrato (aberto pela aba Contratos): a vigência, o que foi contratado (cada item
-// com a frequência, as sessões e o valor) e o pagamento combinado (o total, a forma, as parcelas e o
+// O detalhe de um contrato (aberto pela aba Contratos): a vigência (com o aditivo, o dia dele e o fim
+// de antes, se mudou), o que foi contratado (cada item com a frequência, as sessões e o valor; o
+// incluído pelo aditivo, com o selo) e o pagamento combinado (o total, a forma, as parcelas e o
 // 1º vencimento). O botão escolhe o contrato para as outras abas. Tudo como a API devolve, na conta
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useLayoutEffect } from "react";
@@ -13,7 +14,7 @@ import { cardShadow, colors, fontSize, radius, spacing } from "@/shared/theme/th
 import { formatDate } from "@/shared/utils/date";
 import { formatCurrency } from "@/shared/utils/money";
 import { useSelectedContract } from "../context/useSelectedContract";
-import { contractTitle, frequencyText, getContractStatus, itemTitle } from "../display/accountLabels";
+import { ADDED_IN_AMENDMENT, contractTitle, frequencyText, getContractStatus, itemTitle } from "../display/accountLabels";
 
 export function ContractDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -41,6 +42,8 @@ export function ContractDetailScreen() {
   const status = getContractStatus(contract.contractStatus);
   const installments = contract.installments;
   const isFollowed = option.key === selected?.key;
+  // O aditivo mudou o fim (ex: prorrogou para caber as sessões do item incluído)
+  const hasNewEnd = Boolean(contract.previousEndDate) && contract.previousEndDate !== contract.endDate;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}>
@@ -51,7 +54,15 @@ export function ContractDetailScreen() {
       <Text style={styles.section}>Vigência</Text>
       <View style={styles.card}>
         <Row label="Início" value={formatDate(contract.startDate)} />
-        <Row label="Fim" value={formatDate(contract.endDate)} isLast />
+        <Row label="Fim" value={formatDate(contract.endDate)} isLast={!contract.amendedOn} />
+        {contract.amendedOn ? (
+          <Row
+            label={`Aditivo ${contract.amendmentNumber}`}
+            value={formatDate(contract.amendedOn)}
+            isLast={!hasNewEnd}
+          />
+        ) : null}
+        {hasNewEnd ? <Row label="Fim antes do aditivo" value={formatDate(contract.previousEndDate)} isLast /> : null}
       </View>
 
       <Text style={styles.section}>O que foi contratado</Text>
@@ -63,6 +74,9 @@ export function ContractDetailScreen() {
               <Text style={styles.itemTitle}>{formatCurrency(item.contractedValue)}</Text>
             </View>
             <Text style={styles.itemText}>{itemDetail(item)}</Text>
+            {item.addedInCurrentVersion ? (
+              <Badge label={ADDED_IN_AMENDMENT.label} variant={ADDED_IN_AMENDMENT.badge} />
+            ) : null}
           </View>
         ))}
       </View>
@@ -80,7 +94,7 @@ export function ContractDetailScreen() {
 
       <View style={styles.action}>
         <Button
-          label={isFollowed ? "Acompanhando nas outras abas" : "Acompanhar nas outras abas"}
+          label={isFollowed ? "Em exibição nas outras abas" : "Mostrar nas outras abas"}
           variant={isFollowed ? "outline" : "primary"}
           shape="pill"
           disabled={isFollowed}

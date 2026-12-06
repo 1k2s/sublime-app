@@ -259,6 +259,41 @@ class MyAccountApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("A conta do contrato com aditivo: o dia do aditivo, o fim da versão anterior e o item incluído")
+    void accountOfAmendedContract() {
+        AppPatient ana = scenario.patientWithEmail("Ana Prorrogada");
+        Long original = scenario.contract(ana.id(), 20);
+        String originalEnd = scenario.api.get("/api/contracts/" + original).expect(200).read("$.endDate");
+        scenario.amend(original, "PIX", 1, null,
+                List.of(scenario.rpgItem(), scenario.chiropracticItem("ONCE_A_WEEK"))).expect(201);
+        scenario.enterAsPatient(ana);
+
+        ApiResponse account = scenario.api.get("/api/me/account").expect(200);
+
+        assertThat(account.<String>read("$.contracts[0].amendedOn")).isEqualTo(scenario.today.toString());
+        assertThat(account.<String>read("$.contracts[0].previousEndDate")).isEqualTo(originalEnd);
+        // A Quiropraxia, incluída no aditivo, depois de o fim novo (a vigência cresce com ela)
+        assertThat(account.<String>read("$.contracts[0].endDate")).isGreaterThan(originalEnd);
+        assertThat(account.<List<String>>read("$.contracts[0].items[?(@.addedInCurrentVersion == true)].techniqueName"))
+                .containsExactly("Quiropraxia");
+        assertThat(account.<List<String>>read("$.contracts[0].items[?(@.addedInCurrentVersion == false)].techniqueName"))
+                .containsExactly("RPG");
+    }
+
+    @Test
+    @DisplayName("A conta do contrato original: sem o dia do aditivo e sem o fim anterior")
+    void accountOfOriginalContract() {
+        AppPatient ana = scenario.patientWithEmail("Ana Original");
+        scenario.contract(ana.id(), 20);
+        scenario.enterAsPatient(ana);
+
+        ApiResponse account = scenario.api.get("/api/me/account").expect(200);
+
+        assertThat(account.<Object>read("$.contracts[0].amendedOn")).isNull();
+        assertThat(account.<Object>read("$.contracts[0].previousEndDate")).isNull();
+    }
+
+    @Test
     @DisplayName("As parcelas do contrato de outro paciente, ou de um que não existe: 404, a mesma resposta")
     void installmentsOfOtherPatientContract() {
         AppPatient ana = scenario.patientWithEmail("Ana Parcelas");

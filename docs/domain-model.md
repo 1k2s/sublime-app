@@ -344,9 +344,12 @@ deve sempre reenviar a origem atual (formulário preenchido).
 O paciente consulta a própria conta pelo app (só leitura; ver "As leituras do app" em `Payment`)
 com um usuário de perfil `PATIENT` ligado ao cadastro
 ([ADR 0055](adr/0055-acesso-do-paciente-ao-app.md)).
-- **O admin cria o acesso:** `POST /api/patients/{id}/app-access` com a senha provisória (as regras
-  da senha, ver "Senha" em `User`), que o paciente troca no primeiro acesso. 201 com o paciente; a
-  resposta do paciente traz o `appAccess` (se ele já tem o acesso).
+- **O admin cria o acesso:** no detalhe do paciente (a seção "Acesso ao app", com a situação
+  "Liberado" ou "Sem acesso"), pelo `POST /api/patients/{id}/app-access` com a senha provisória
+  digitada por ele (as regras da senha, ver "Senha" em `User`), que o paciente troca no primeiro
+  acesso. 201 com o paciente; a resposta do paciente traz o `appAccess` (se ele já tem o acesso).
+  A tela desabilita o "Criar acesso", com o motivo, para o inativo e o sem e-mail; a regra que vale
+  é a da API.
 - **Só o titular da conta**, e **o e-mail do cadastro é o login**. Recusas: paciente inativo (400
   "O paciente está inativo."), sem e-mail (400 "O paciente precisa de um e-mail no cadastro para ter
   acesso ao app."), que já tem acesso (409 "O paciente já tem acesso ao app.") ou com o e-mail já
@@ -1765,8 +1768,8 @@ Todas do `ADMIN`, calculadas na leitura (nada é gravado):
 - `GET /api/billing/accounts`: a lista do Financeiro, já na ordem, com o saldo de atendimentos, o
   a receber (`receivable`), os casos da situação (`situationKinds`), o status e o próximo
   vencimento de cada paciente.
-- `GET /api/billing/patients/{id}/account`: cada contrato na conta (o status do contrato, o
-  consumido, as mensalidades, o devido, o pago e o % do total, o crédito recebido e o enviado, o
+- `GET /api/billing/patients/{id}/account`: cada contrato na conta (o status do contrato, a data
+  do aditivo e o fim da versão anterior, nulos na original, o consumido, as mensalidades, o devido, o pago e o % do total, o crédito recebido e o enviado, o
   saldo, o status e a situação, o resumo das parcelas, os itens, os avisos e as sugestões com o
   destino) e o avulso (nulo, sem atendimento nem pagamento sem contrato), também com a situação.
 - `GET /api/billing/patients/{id}/transfers`: as transferências de crédito entre os contratos do
@@ -1792,8 +1795,10 @@ acesso."). São um recorte das contas do Financeiro, do mesmo cálculo: os núme
 - `GET /api/me/account`: cada contrato em que ele é titular (o vigente e os encerrados), com o
   plano, a vigência, o status, o total, o pago, o saldo, a situação, as sessões usadas e
   contratadas de cada item, o resumo das parcelas e o detalhe do contrato (cada item com a técnica,
-  a duração, a frequência, o valor da sessão e o total; a forma combinada, o número e o valor das
-  parcelas e o 1º vencimento); e o avulso (o devido, o pago, o saldo e a situação).
+  a duração, a frequência, o valor da sessão, o total e se o aditivo atual o incluiu; a forma
+  combinada, o número e o valor das parcelas e o 1º vencimento); num aditivo, a data dele
+  (`amendedOn`) e o fim da versão anterior (`previousEndDate`), nulos na original; e o avulso (o
+  devido, o pago, o saldo e a situação).
 - `GET /api/me/sessions`: as sessões dos contratos em que ele é titular (as do beneficiário
   também, com quem foi atendido) e as avulsas dele, da mais recente para a mais antiga, com o
   fisioterapeuta, o status, o número ("3ª de 12"), a etiqueta (além do contratado, fora do

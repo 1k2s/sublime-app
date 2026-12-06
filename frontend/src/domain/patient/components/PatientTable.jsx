@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Badge } from "@/shared/components/Badge";
 import { DataTable } from "@/shared/components/DataTable";
 import { IconButton } from "@/shared/components/IconButton";
@@ -36,12 +36,12 @@ export function PatientTable({
     },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (patient) => (
-        <IconButton label={`Ver ou editar ${patient.name}`} title="Ver / Editar" onClick={() => onViewDetails?.(patient)}>
-          <Pencil size={16} />
+        <IconButton label={`Ver detalhes de ${patient.name}`} title="Ver detalhes" onClick={() => onViewDetails?.(patient)}>
+          <Eye size={16} />
         </IconButton>
       ),
     },

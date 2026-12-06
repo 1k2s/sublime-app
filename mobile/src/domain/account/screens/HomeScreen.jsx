@@ -1,9 +1,9 @@
-// O Início: a saudação, o contrato acompanhado ("Evolução · RPG 60 min · 1x por semana", escolhido
+// O Início: a saudação, o contrato em exibição ("Evolução · RPG 60 min · 1x por semana", escolhido
 // na aba Contratos) e o anel das sessões no cabeçalho verde; embaixo, a próxima parcela e a situação
 // do paciente, e as últimas sessões. Os números e a situação vêm prontos da API
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSession } from "@/domain/auth/context/useSession";
 import { useMySessions } from "@/domain/sessions/api/sessionsApi";
 import { SessionRow } from "@/domain/sessions/components/SessionRow";
@@ -67,7 +67,10 @@ export function HomeScreen() {
       </View>
       {selected?.kind === "contract" ? (
         <>
-          <Text style={styles.onPrimaryMuted}>{contractHeaderText(selected.contract)}</Text>
+          <View>
+            <Text style={styles.onPrimaryMuted}>{contractHeaderText(selected.contract)}</Text>
+            <Text style={styles.onPrimaryMuted}>{contractPeriodText(selected.contract)}</Text>
+          </View>
           <ContractSummary contract={selected.contract} />
         </>
       ) : null}
@@ -125,26 +128,47 @@ export function HomeScreen() {
   );
 }
 
-// No cabeçalho: o anel do primeiro item e, se o contrato tiver mais de um, os outros em linhas
+// No cabeçalho, as sessões de cada técnica contratada: com um item, o anel ("RPG · 5 de 12
+// sessões"); com mais de um, um anel menor por técnica, lado a lado numa faixa que arrasta para o
+// lado quando não cabe (como a linha do tempo das parcelas), com o nome embaixo. O que o aditivo
+// mudou fica no detalhe do contrato. A vigência fica no topo, embaixo do contrato
 function ContractSummary({ contract }) {
-  const [main, ...others] = contract.items;
-  if (!main) return null;
-  return (
-    <View style={styles.summary}>
+  const items = contract.items;
+  if (items.length === 0) return null;
+
+  if (items.length === 1) {
+    const [main] = items;
+    return (
       <View style={styles.ringRow}>
         <SessionRing used={main.used} contracted={main.contracted} />
         <View style={styles.ringText}>
-          <Text style={styles.ringTitle}>{itemUsageText(main)}</Text>
-          <Text style={styles.onPrimaryMuted}>{contractPeriodText(contract)}</Text>
+          <Text style={styles.ringTitle}>{`${main.techniqueName} · ${itemUsageText(main)}`}</Text>
           {main.extraCount > 0 ? <Text style={styles.extra}>{`+${main.extraCount} além do contratado`}</Text> : null}
         </View>
       </View>
-      {others.map((item) => (
-        <View key={itemTitle(item)} style={styles.otherItem}>
-          <Text style={styles.onPrimaryMuted}>{itemTitle(item)}</Text>
-          <Text style={styles.otherUsage}>{itemUsageText(item)}</Text>
-        </View>
-      ))}
+    );
+  }
+
+  return (
+    <View style={styles.summary}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rings}>
+        {items.map((item) => (
+          <View
+            key={itemTitle(item)}
+            style={styles.ringItem}
+            accessible
+            accessibilityLabel={`${item.techniqueName}, ${item.used} de ${item.contracted} sessões`}
+          >
+            <SessionRing used={item.used} contracted={item.contracted} size={72} />
+            <Text style={styles.itemTitle} numberOfLines={2}>
+              {item.techniqueName}
+            </Text>
+            {item.extraCount > 0 ? (
+              <Text style={[styles.extra, styles.centered]}>{`+${item.extraCount} além do contratado`}</Text>
+            ) : null}
+          </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -218,14 +242,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  summary: { gap: spacing.sm },
+  summary: { gap: spacing.md },
   ringRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   ringText: { flex: 1, gap: 3 },
   ringTitle: { fontSize: 17, fontWeight: "600", color: colors.surface },
   onPrimaryMuted: { fontSize: fontSize.small, color: colors.onPrimaryMuted },
   extra: { fontSize: fontSize.small, fontWeight: "700", color: colors.warningSoft },
-  otherItem: { flexDirection: "row", justifyContent: "space-between" },
-  otherUsage: { fontSize: fontSize.small, fontWeight: "600", color: colors.surface },
+  rings: { flexGrow: 1, justifyContent: "space-evenly", gap: spacing.sm },
+  ringItem: { width: 100, alignItems: "center", gap: spacing.xs },
+  itemTitle: { fontSize: fontSize.small, fontWeight: "600", color: colors.surface, textAlign: "center" },
+  centered: { textAlign: "center" },
   cardsRow: { flexDirection: "row", gap: spacing.md },
   card: {
     backgroundColor: colors.surface,

@@ -352,8 +352,9 @@ genérico ("conflito de integridade"); a causa exata aparece no log da aplicaç�
   3. prestadores, vinculando um usuário já existente e ativo;
   4. pacientes (com a origem, se houver);
   5. contratos;
-  6. o acesso do paciente ao app (no MVP, pelo Swagger): `POST /api/patients/{id}/app-access`
-     com a senha provisória (`{ "password": "..." }`, as regras da senha forte). O paciente
+  6. o acesso do paciente ao app: no detalhe do paciente, "Acesso ao app" → "Criar acesso", com a
+     senha provisória (pela API, `POST /api/patients/{id}/app-access` com
+     `{ "password": "..." }`; as regras da senha forte). O paciente
      precisa estar ativo e ter e-mail no cadastro, que vira o login (ver "Acesso ao app" em
      `Patient`, no [`domain-model.md`](domain-model.md)). No app, o primeiro login com a
      provisória leva à definição da senha pessoal.

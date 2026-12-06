@@ -23,3 +23,8 @@ export function contractText({ contractId, contractPlanName, contractAmendmentNu
   if (!contractId) return "Sessão avulsa";
   return contractAmendmentNumber > 0 ? `${contractPlanName} · Aditivo ${contractAmendmentNumber}` : contractPlanName;
 }
+
+// O pagamento foi feito numa versão anterior do contrato escolhido (antes do aditivo em vigor)
+export function isBeforeAmendment({ contractId, contractAmendmentNumber }, currentAmendmentNumber) {
+  return Boolean(contractId) && currentAmendmentNumber != null && contractAmendmentNumber < currentAmendmentNumber;
+}

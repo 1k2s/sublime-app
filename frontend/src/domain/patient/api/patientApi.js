@@ -23,3 +23,10 @@ export async function deactivatePatient(id) {
 export async function activatePatient(id) {
   await apiClient.patch(`/patients/${id}/activate`);
 }
+
+// O acesso do paciente ao app: o login é o e-mail do cadastro, com a senha provisória.
+// Devolve o paciente (com o appAccess)
+export async function grantAppAccess(id, password) {
+  const { data } = await apiClient.post(`/patients/${id}/app-access`, { password });
+  return data;
+}

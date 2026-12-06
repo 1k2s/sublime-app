@@ -4,6 +4,7 @@ import {
   activatePatient,
   createPatient,
   deactivatePatient,
+  grantAppAccess,
   listPatients,
   updatePatient,
 } from "@/domain/patient/api/patientApi";
@@ -38,6 +39,14 @@ export function useDeactivatePatient() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deactivatePatient,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["patients"] }),
+  });
+}
+
+export function useGrantAppAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, password }) => grantAppAccess(id, password),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["patients"] }),
   });
 }

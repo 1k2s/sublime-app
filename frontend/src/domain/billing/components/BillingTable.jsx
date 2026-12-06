@@ -88,13 +88,13 @@ export function BillingTable({
     { key: "nextDue", header: "Próximo vencimento", cell: (account) => <NextDue account={account} /> },
     {
       key: "actions",
-      header: "Ações",
+      header: "Detalhes",
       align: "center",
       skeleton: "icon",
       cell: (account) => (
         <IconButton
           label={`Ver a conta de ${account.patientName}`}
-          title="Ver conta"
+          title="Ver detalhes"
           onClick={() => onViewAccount?.(account)}
         >
           <Eye size={16} />

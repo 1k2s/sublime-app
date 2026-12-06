@@ -1,4 +1,4 @@
-// O contrato acompanhado no app, o mesmo nas abas, na lista de pagamentos e no detalhe: começa no
+// O contrato em exibição no app, o mesmo nas abas, na lista de pagamentos e no detalhe: começa no
 // vigente e muda pela aba Contratos. As opções são os contratos da conta (vigentes e encerrados, como a
 // API devolve) e, se houver, os avulsos
 import { createContext, useMemo, useState } from "react";

@@ -8,6 +8,7 @@ import { useAuth } from "@/domain/auth/context/useAuth";
 import { getRole } from "@/domain/auth/roles";
 import { BackgroundShapes } from "./BackgroundShapes";
 import { navigationItems } from "./navigationItems";
+import { SignOutDialog } from "./SignOutDialog";
 import styles from "./AppSidebar.module.css";
 
 // Menu aberto ou recolhido, guardado no navegador (só conveniência: sem o dado, abre recolhido).
@@ -34,6 +35,8 @@ export function AppSidebar() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const [expanded, setExpanded] = useState(readExpanded);
+  // Sair pede confirmação (um clique sem querer encerraria a sessão)
+  const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false);
   // Ao voltar ao menu, a pílula aparece direto no item (instant), sem deslizar do anterior
   const [pointer, setPointer] = useState({ index: null, visible: false, instant: true });
 
@@ -157,7 +160,7 @@ export function AppSidebar() {
         <BackgroundShapes placement="sidebar" className={styles.shapes} />
 
         <div className={styles.user}>
-          <button type="button" className={styles.logout} aria-label="Sair" onClick={signOut}>
+          <button type="button" className={styles.logout} aria-label="Sair" onClick={() => setIsConfirmingSignOut(true)}>
             <LogOut size={20} aria-hidden="true" />
           </button>
           <div className={styles.userInfo}>
@@ -190,6 +193,7 @@ export function AppSidebar() {
       >
         {expanded ? <ChevronLeft size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
       </button>
+      {isConfirmingSignOut && <SignOutDialog onConfirm={signOut} onCancel={() => setIsConfirmingSignOut(false)} />}
     </div>
   );
 }
