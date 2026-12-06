@@ -88,6 +88,12 @@ na primeira visita, ensaio automático, controle de velocidade.
   não ficam carregando no meio da demonstração. *Descartado:* desacoplar o tour do backend, com o catálogo
   fixo e as prévias calculadas no front (repetiria no front a regra do contrato, com números que podem
   divergir do sistema).
+- **O destaque cobre a lista aberta** (2026-12-06): quando o elemento destacado tem um campo com a lista
+  aberta (`aria-expanded` com `aria-controls` apontando um `listbox`: o `RichSelect`, o `Combobox` e as
+  buscas de paciente e de técnica), o recorte cresce até cobrir a lista e volta ao fechar. Um recorte só,
+  do elemento e da lista juntos: numa barra larga (o Lançamento), aparece também o que está ao lado da
+  lista. O `<select>` nativo fica de fora (a lista é do navegador), e o tour não o abre. *Descartado:* um
+  recorte para o elemento e outro para a lista (o contorno do elemento cruzaria o começo da lista).
 - **Leitura de pessoa sem exemplo é recusada** (2026-12-01): pacientes, contratos, contas, pagamentos,
   atendimentos, prestadores e usuários não vão à API com o tour aberto, para os dados reais não
   aparecerem. Ex: abrir uma conta no Financeiro mostra o erro de carregamento.
